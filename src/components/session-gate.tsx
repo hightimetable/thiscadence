@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { IMPORT_STEPS, useAutoRefresh, useConnection, useInitialImport } from "@/lib/school-data";
 import { disconnect, startLogin } from "@/lib/sbhs/auth";
+import { SBHS_CONFIGURED } from "@/lib/sbhs/config";
 import { prefsStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ function Frame({ children, busy }: { children?: ReactNode; busy?: boolean }) {
 }
 
 /** The one way in: sends the student to the official SBHS sign-in page. */
-export function LoginButton({ label, className }: { label: string; className?: string }) {
+export function LoginButton({ label, className, disabled }: { label: string; className?: string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,7 +40,7 @@ export function LoginButton({ label, className }: { label: string; className?: s
       <Button
         size="lg"
         className="h-12 w-full text-base"
-        disabled={busy}
+        disabled={busy || disabled === true}
         onClick={() => {
           setBusy(true);
           setError("");
@@ -71,7 +72,13 @@ function LoginScreen({ ended }: { ended: boolean }) {
           Your timetable, notices, school calendar and award points from Sydney Boys High School, in one place.
         </p>
       )}
-      <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" />
+      {SBHS_CONFIGURED ? null : (
+        <div role="alert" className="mt-6 rounded-2xl bg-warning-soft px-4 py-3 text-warning">
+          <p className="font-semibold">SBHS login is not configured yet</p>
+          <p className="mt-1 text-sm">The developer of Synchron still has to add its SBHS Client ID. There is nothing for you to enter.</p>
+        </div>
+      )}
+      <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" disabled={!SBHS_CONFIGURED} />
       <p className="mt-5 text-sm text-muted-foreground">
         You sign in on the official SBHS page. Synchron never sees your password, only reads your data, and keeps it in this browser.
       </p>

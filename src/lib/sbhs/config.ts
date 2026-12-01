@@ -1,10 +1,15 @@
 // SBHS Student Portal connection settings. The App ID (Client ID) is a public identifier.
 // The App Secret never goes here or anywhere in browser code.
 // Both values below are the app's registration in My SBHS Apps, the same for every student.
-export const SBHS_APP_ID: string = "";
+// Set them once here, or as VITE_SBHS_CLIENT_ID / VITE_SBHS_REDIRECT_URI in the deployment's environment.
+const env = import.meta.env as Record<string, string | undefined>;
+export const SBHS_APP_ID: string = (env["VITE_SBHS_CLIENT_ID"] ?? "").trim() || "";
 
 /** The exact return address registered with SBHS. Empty: this site's own /auth/callback. */
-export const SBHS_REDIRECT_URI: string = "";
+export const SBHS_REDIRECT_URI: string = (env["VITE_SBHS_REDIRECT_URI"] ?? "").trim() || "";
+
+/** False until the developer has added the Client ID; students can never supply it. */
+export const SBHS_CONFIGURED = SBHS_APP_ID.trim() !== "";
 
 export const SBHS = {
   authorize: "https://auth.sbhs.net.au/authorize",

@@ -50,7 +50,7 @@ export const redirectUri = () => SBHS_REDIRECT_URI.trim() || `${window.location.
 
 /** Sends the student to the official SBHS sign-in and consent page. */
 export async function startLogin(): Promise<void> {
-  if (!clientId()) throw new AuthError("Synchron isn't registered with SBHS yet, so sign-in can't start. Its SBHS Client ID still has to be added to the app.");
+  if (!clientId()) throw new AuthError("SBHS login is not configured yet.");
   const verifier = randomString(48);
   const state = randomString(16);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
