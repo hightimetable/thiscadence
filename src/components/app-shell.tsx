@@ -1,0 +1,198 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  Bell, BookOpen, CalendarDays, Clipboard, ExternalLink, Globe, Home, Link2, Mail, Medal, Menu, Moon, Newspaper,
+  Settings, Sun, type LucideIcon,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { groupHomework } from "@/lib/homework";
+import { useConnected, useNotices, useProfile } from "@/lib/school-data";
+import { homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
+import { dueLabel, useToday } from "@/lib/time";
+import { cn } from "@/lib/utils";
+
+const MAIN = [
+  { to: "/", label: "My Synchron", icon: Home },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/homework", label: "Homework", icon: BookOpen },
+  { to: "/notices", label: "Notices", icon: Newspaper },
+] as const;
+
+const SCHOOL = [
+  { to: "/awards", label: "Awards", icon: Medal },
+  { to: "/clipboard", label: "Clipboard", icon: Clipboard },
+  { to: "/links", label: "School Links", icon: Link2 },
+] as const;
+
+const EXTERNAL: Array<{ href: string; label: string; icon: LucideIcon }> = [
+  { href: "https://student.sbhs.net.au/", label: "Student Portal", icon: Globe },
+  { href: "https://canvas.sydneyhigh.school/", label: "Canvas", icon: ExternalLink },
+  { href: "https://mail.google.com/", label: "Gmail", icon: Mail },
+];
+
+const TITLES: Record<string, string> = {
+  "/": "My Synchron", "/calendar": "Calendar", "/homework": "Homework", "/notices": "Notices", "/awards": "Awards",
+  "/clipboard": "Clipboard", "/links": "School Links", "/settings": "Settings", "/auth/callback": "Connecting",
+};
+
+const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground";
+const activeClass = "bg-accent text-foreground hover:bg-accent";
+
+export function Logo() {
+  return (
+    <svg viewBox="0 0 64 64" className="size-9 shrink-0" aria-hidden="true">
+      <circle cx="32" cy="32" r="32" className="fill-highlight/50" />
+      <circle cx="32" cy="32" r="13" fill="none" className="stroke-foreground" strokeWidth="5" strokeDasharray="14 6.4" strokeLinecap="round" />
+      <circle cx="32" cy="32" r="3.5" className="fill-foreground" />
+      <circle cx="50" cy="52" r="8" className="fill-info" />
+    </svg>
+  );
+}
+
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const connected = useConnected();
+  const profile = useProfile();
+  const prefs = prefsStore.use();
+  const given = prefs.displayName || profile.data?.givenName || "";
+  const full = prefs.displayName || [profile.data?.givenName, profile.data?.surname].filter(Boolean).join(" ");
+  const initials = (given.charAt(0) + (prefs.displayName ? "" : (profile.data?.surname.charAt(0) ?? ""))).toUpperCase();
+
+  const group = (items: typeof MAIN | typeof SCHOOL) =>
+    items.map((item) => (
+      <Link key={item.to} to={item.to} {...(onNavigate ? { onClick: onNavigate } : {})} className={cn(itemClass, pathname === item.to && activeClass)}>
+        <item.icon className="size-5" strokeWidth={1.75} />
+        {item.label}
+      </Link>
+    ));
+
+  return (
+    <div className="flex h-full flex-col px-3 py-5">
+      <Link to="/" {...(onNavigate ? { onClick: onNavigate } : {})} className="mb-6 flex items-center gap-3 px-3">
+        <Logo />
+        <span className="text-lg font-semibold tracking-tight">Synchron</span>
+      </Link>
+      <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        {group(MAIN)}
+        <hr className="my-3" />
+        {group(SCHOOL)}
+        {EXTERNAL.map((item) => (
+          <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className={itemClass}>
+            <item.icon className="size-5" strokeWidth={1.75} />
+            {item.label}
+          </a>
+        ))}
+        <hr className="my-3" />
+        <Link to="/settings" {...(onNavigate ? { onClick: onNavigate } : {})} className={cn(itemClass, pathname === "/settings" && activeClass)}>
+          <Settings className="size-5" strokeWidth={1.75} />
+          Settings
+        </Link>
+      </nav>
+      <div className="mt-4 flex items-center gap-3 px-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-highlight/40 text-sm font-medium">
+          {initials || "S"}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate font-medium">{full || "Student"}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {connected ? (profile.data?.yearGroup ? `Year ${profile.data.yearGroup}` : "SBHS student") : "Demo student"}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Notifications() {
+  const today = useToday();
+  const prefs = prefsStore.use();
+  const homework = homeworkStore.use();
+  const read = readNoticesStore.use();
+  const notices = useNotices(today);
+  const groups = today ? groupHomework(homework, today) : null;
+  const due = prefs.notifications.homework && groups && today
+    ? [...groups.overdue, ...groups.upcoming.filter((h) => h.dueDate === today)]
+    : [];
+  const unread = prefs.notifications.notices ? (notices.data?.notices.filter((n) => !read.includes(n.id)).length ?? 0) : 0;
+  const total = due.length + unread;
+
+  return (
+    <Popover>
+      <PopoverTrigger className="relative rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground" aria-label={`Notifications${total ? `, ${total} new` : ""}`}>
+        <Bell className="size-5" strokeWidth={1.75} />
+        {total > 0 ? <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" /> : null}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80">
+        <p className="mb-2 font-semibold">Notifications</p>
+        {total === 0 ? <p className="text-sm text-muted-foreground">You're all caught up.</p> : null}
+        <ul className="space-y-2 text-sm">
+          {due.slice(0, 5).map((h) => (
+            <li key={h.id}>
+              <Link to="/homework" className="block rounded-lg p-2 hover:bg-accent/60">
+                <span className="font-medium">{h.title}</span>
+                <span className="block text-muted-foreground">{today ? dueLabel(h.dueDate, today) : ""}</span>
+              </Link>
+            </li>
+          ))}
+          {unread > 0 ? (
+            <li>
+              <Link to="/notices" className="block rounded-lg p-2 hover:bg-accent/60">
+                <span className="font-medium">{unread} unread {unread === 1 ? "notice" : "notices"}</span>
+                <span className="block text-muted-foreground">Open Notices to read them</span>
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [open, setOpen] = useState(false);
+  const prefs = prefsStore.use();
+  const connected = useConnected();
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", prefs.theme === "dark");
+  }, [prefs.theme]);
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block xl:w-72">
+        <SidebarBody />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col bg-surface lg:my-3 lg:mr-3 lg:rounded-3xl lg:border">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-surface/90 px-4 backdrop-blur-sm sm:px-8 lg:rounded-t-3xl">
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger className="rounded-lg p-2 hover:bg-accent/60 lg:hidden" aria-label="Open menu">
+              <Menu className="size-5" />
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 bg-background p-0">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SidebarBody onNavigate={() => setOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Synchron"}</p>
+          <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+            <span className={cn("size-2 rounded-full", connected ? "bg-success" : "bg-warning")} />
+            <span className="hidden sm:inline">{connected ? "Synced" : "Demo mode"}</span>
+          </Link>
+          <Notifications />
+          <button
+            type="button"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+            aria-label={prefs.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={() => prefsStore.update((p) => ({ ...p, theme: p.theme === "dark" ? "light" : "dark" }))}
+          >
+            {prefs.theme === "dark" ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
+          </button>
+        </header>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 lg:px-12">{children}</main>
+      </div>
+    </div>
+  );
+}

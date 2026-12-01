@@ -1,0 +1,179 @@
+import { ArrowRight } from "lucide-react";
+
+import { formatClock, formatTime, hmToSeconds } from "@/lib/time";
+import { getStatus, subjectColor, type Row } from "@/lib/timetable";
+import type { CycleDay } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export interface ExtraItem {
+  id: string;
+  time: string;
+  title: string;
+  source: string;
+}
+
+const rowGrid = "grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-4";
+const timeClass = "text-right text-sm tabular-nums text-muted-foreground";
+
+/** One day's lessons and breaks. `seconds` is the Sydney time of day, only when the day shown is today. */
+export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: number | null; extras: ExtraItem[] }) {
+  const status = seconds === null ? null : getStatus(rows, seconds);
+  return (
+    <ol className="space-y-2">
+      {rows.map((row) => {
+        const isNow = status?.current?.id === row.id;
+        const past = seconds !== null && row.end !== null && seconds >= hmToSeconds(row.end);
+        if (row.kind === "class" && row.lesson) {
+          return (
+            <li key={row.id} className={rowGrid} aria-current={isNow ? "true" : undefined}>
+              <span className={cn(timeClass, isNow && "font-medium text-foreground")}>{formatTime(row.start)}</span>
+              <div className={cn("flex items-center gap-3 rounded-2xl border px-4 py-4 shadow-xs", isNow ? "bg-accent/70" : "bg-card")}>
+                <span className="h-7 w-1 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(row.label) }} />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
+                  <span className={cn("truncate text-lg", past && "text-muted-foreground")}>{row.label}</span>
+                  {isNow ? <span className="text-sm font-semibold text-info">Now</span> : null}
+                  {row.lesson.note ? <span className="text-xs font-medium text-warning">{row.lesson.note}</span> : null}
+                </div>
+                <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">{row.lesson.teacher}</span>
+                <span className="w-10 shrink-0 text-right text-lg font-medium tabular-nums">{row.lesson.room}</span>
+              </div>
+            </li>
+          );
+        }
+        if (row.kind === "break") {
+          const minutes = row.end ? Math.round((hmToSeconds(row.end) - hmToSeconds(row.start)) / 60) : null;
+          return (
+            <li key={row.id} className={cn(rowGrid, "py-2")}>
+              <span className={timeClass}>{formatTime(row.start)}</span>
+              <div className="flex items-center gap-4 px-0.5 text-sm text-muted-foreground">
+                <span className={cn(isNow && "font-semibold text-info")}>{row.label}{isNow ? " · Now" : ""}</span>
+                <span className="h-px flex-1 bg-border" />
+                {minutes !== null ? <span className="pr-4 tabular-nums">{minutes} min</span> : null}
+              </div>
+            </li>
+          );
+        }
+        return (
+          <li key={row.id} className={cn(rowGrid, "py-2")}>
+            <span className={timeClass}>{formatTime(row.start)}</span>
+            <span className="px-0.5 text-sm text-muted-foreground">{row.label}</span>
+          </li>
+        );
+      })}
+      {extras.map((item) => (
+        <li key={item.id} className={cn(rowGrid, "py-1.5")}>
+          <span className={timeClass}>{item.time ? formatTime(item.time) : "All day"}</span>
+          <div className="flex items-center gap-3 px-0.5 text-sm">
+            <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
+            <span className="truncate font-medium text-info">{item.title}</span>
+            <span className="h-px min-w-4 flex-1 bg-border" />
+            <span className="shrink-0 pr-4 text-muted-foreground">{item.source}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The live card: what's on now, the time left, and what's next. */
+export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
+  const status = getStatus(rows, seconds);
+  const { current, next } = status;
+
+  if (status.phase === "none") return null;
+  if (status.phase === "after") {
+    return (
+      <section className="panel p-6" aria-label="Current lesson">
+        <p className="text-xl font-semibold tracking-tight">School's finished for today</p>
+        <p className="mt-1 text-sm text-muted-foreground">Use the arrows to look at another day.</p>
+      </section>
+    );
+  }
+
+  const until = current
+    ? next && hmToSeconds(next.start) - hmToSeconds(current.end ?? current.start) <= 300
+      ? next.label
+      : "the bell"
+    : (next?.label ?? "");
+
+  return (
+    <section className="panel p-6" aria-label="Current lesson">
+      <div className="flex items-center gap-2.5">
+        <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: current?.kind === "class" ? subjectColor(current.label) : "var(--muted-foreground)" }} />
+        <p className="truncate text-2xl font-semibold tracking-tight">{current ? current.label : "Up next"}</p>
+      </div>
+      {current?.lesson ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {[current.lesson.teacher, current.lesson.room ? `Room ${current.lesson.room}` : ""].filter(Boolean).join(" · ")}
+        </p>
+      ) : null}
+      <p className="mt-3 flex items-baseline gap-3">
+        <span className="text-4xl font-medium tabular-nums tracking-tight" data-testid="countdown">
+          {formatClock(status.secondsLeft ?? 0)}
+        </span>
+        <span className="truncate text-muted-foreground">until {until}</span>
+      </p>
+      {status.progress !== null ? (
+        <div className="mt-4 h-1 overflow-hidden rounded-full bg-accent" role="progressbar" aria-valuenow={Math.round(status.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Lesson progress">
+          <div className="h-full rounded-full" style={{ width: `${status.progress * 100}%`, backgroundColor: current?.kind === "class" ? subjectColor(current.label) : "var(--muted-foreground)" }} />
+        </div>
+      ) : null}
+      <div className="mt-5 flex items-center gap-3 border-t pt-4 text-[0.95rem]">
+        <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+        <span className="text-muted-foreground">Next</span>
+        {next ? (
+          <>
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {next.label}
+              {next.lesson?.room ? <span className="font-normal text-muted-foreground"> · {next.lesson.room}</span> : null}
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">{formatTime(next.start)}</span>
+          </>
+        ) : (
+          <span className="font-medium">End of day</span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The whole timetable cycle, one block per week letter. */
+export function CycleTimetable({ days, todayNumber }: { days: CycleDay[]; todayNumber: number | null }) {
+  const weeks = new Map<string, CycleDay[]>();
+  for (const day of days) {
+    const letter = day.dayName.slice(3) || "";
+    weeks.set(letter, [...(weeks.get(letter) ?? []), day]);
+  }
+  return (
+    <div className="space-y-6">
+      {[...weeks.entries()].map(([letter, list]) => (
+        <section key={letter}>
+          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Week {letter}</h3>
+          <div className="overflow-x-auto pb-2">
+            <div className="grid min-w-[46rem] grid-cols-5 gap-2">
+              {list.map((day) => (
+                <div key={day.dayNumber} className={cn("rounded-2xl border bg-card p-3", day.dayNumber === todayNumber && "ring-2 ring-ring")}>
+                  <p className="mb-2 flex items-center justify-between text-sm font-semibold">
+                    {day.dayName.slice(0, 3)}
+                    {day.dayNumber === todayNumber ? <span className="text-xs font-semibold text-info">Today</span> : null}
+                  </p>
+                  <ul className="space-y-1.5">
+                    {Object.values(day.lessons)
+                      .sort((a, b) => a.period.localeCompare(b.period, undefined, { numeric: true }))
+                      .map((lesson) => (
+                        <li key={lesson.period} className="flex items-center gap-2 text-sm">
+                          <span className="h-4 w-0.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(lesson.title) }} />
+                          <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">{lesson.room}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

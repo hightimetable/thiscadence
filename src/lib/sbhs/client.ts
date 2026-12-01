@@ -1,0 +1,48 @@
+// SBHS Student Portal API service: read-only GET requests, straight from the browser.
+import { getAccessToken } from "./auth";
+import { SBHS } from "./config";
+
+export class SbhsError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function sbhsGet(path: string, params: Record<string, string> = {}, auth = false): Promise<unknown> {
+  const url = new URL(path, SBHS.api);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+
+  let refreshed = false;
+  for (let attempt = 0; ; attempt++) {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (auth) headers["Authorization"] = `Bearer ${await getAccessToken(refreshed)}`;
+
+    let res: Response;
+    try {
+      res = await fetch(url, { headers });
+    } catch {
+      if (attempt < 2) {
+        await wait(500 * 2 ** attempt);
+        continue;
+      }
+      throw new SbhsError("Couldn't reach the SBHS Student Portal. Check your connection and try again.", 0);
+    }
+    if (res.status === 401 && auth && !refreshed) {
+      refreshed = true; // the token may have expired early: refresh once and retry
+      continue;
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new SbhsError("SBHS didn't allow access to this. Try reconnecting your account in Settings.", res.status);
+    }
+    if ((res.status >= 500 || res.status === 429) && attempt < 2) {
+      await wait(500 * 2 ** attempt);
+      continue;
+    }
+    if (!res.ok) throw new SbhsError(`The SBHS Student Portal returned an error (${res.status}).`, res.status);
+    return (await res.json()) as unknown;
+  }
+}

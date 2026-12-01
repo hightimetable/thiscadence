@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Synchron architecture rules
+
+- SBHS API responses are fetched in the browser and never stored, logged or cached on a server. Why: SBHS API terms forbid central storage of student data.
+- `src/lib/sbhs/token.functions.ts` is the only server code touching SBHS; it is a stateless pass-through for the token exchange and reads the optional `SBHS_APP_SECRET` from `process.env`. Why: the secret must never reach browser code.
+- Screens read school data only through hooks in `src/lib/school-data.ts`, which call `src/lib/sbhs/adapters.ts`; components never see raw SBHS responses. Why: keeps undocumented fields out of the UI.
+- Adapters read only fields SBHS returns and throw on unrecognised shapes; demo content lives in `src/lib/sbhs/demo.ts` and is shown only when not connected, always with a `SourceBadge`. Why: sample data must never pass as school data.
+- User-created data lives in localStorage stores in `src/lib/store.ts` (with zod cleaning on read and import); no database. Why: the product keeps student data on the device.
+- Time-of-day logic uses Australia/Sydney via `src/lib/time.ts`, and time-dependent UI renders only after mount (`useNow`/`useToday`). Why: avoids SSR hydration mismatches and wrong-timezone lessons.
