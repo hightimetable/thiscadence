@@ -27,6 +27,11 @@ function AwardsPage() {
   const latest = years.at(-1) ?? "";
   const verifiedList = (participation.data ?? []).filter((p) => p.year === latest);
   const verified = verifiedList.reduce((sum, p) => sum + p.points, 0);
+  const byCategory = new Map<string, number>();
+  for (const p of verifiedList) {
+    const name = p.categoryName || p.category || "Uncategorised";
+    byCategory.set(name, (byCategory.get(name) ?? 0) + p.points);
+  }
   const manual = awards.manualEntries.reduce((sum, e) => sum + points(e), 0);
   const total = verified + manual;
   const target = Number(awards.target) || 0;
@@ -79,14 +84,31 @@ function AwardsPage() {
           ) : verifiedList.length === 0 ? (
             <p className="text-sm text-muted-foreground">SBHS hasn't recorded any activities for you yet.</p>
           ) : (
-            <ul className="divide-y text-sm">
-              {verifiedList.map((p, i) => (
-                <li key={`${p.activity}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
-                  <span className="min-w-0"><span className="block truncate font-medium">{p.activity}</span><span className="text-muted-foreground">{p.category}</span></span>
-                  <span className="tabular-nums">{p.points}</span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="mb-3 flex flex-wrap gap-2 text-sm" aria-label="Points by category">
+                {[...byCategory].map(([name, sum]) => (
+                  <li key={name} className="rounded-full bg-muted/60 px-3 py-1">
+                    {name} <span className="font-medium tabular-nums">{sum}</span>
+                  </li>
+                ))}
+              </ul>
+              <ul className="divide-y text-sm">
+                {verifiedList.map((p, i) => (
+                  <li key={`${p.activity}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{p.activity}</span>
+                      <span className="text-muted-foreground">
+                        {[p.categoryName, p.category && p.category !== p.categoryName ? p.category : ""].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="text-right tabular-nums">
+                      <span className="block">{p.points}</span>
+                      {p.pointsCap !== null ? <span className="block text-xs text-muted-foreground">cap {p.pointsCap}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </Panel>
 

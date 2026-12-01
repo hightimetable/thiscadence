@@ -1,5 +1,5 @@
 // SBHS Student Portal API service: read-only GET requests, straight from the browser.
-import { getAccessToken } from "./auth";
+import { endSession, getAccessToken } from "./auth";
 import { SBHS } from "./config";
 
 export class SbhsError extends Error {
@@ -35,6 +35,11 @@ export async function sbhsGet(path: string, params: Record<string, string> = {},
       refreshed = true; // the token may have expired early: refresh once and retry
       continue;
     }
+    if (res.status === 401 && auth) {
+      // Still refused with a fresh token: access was revoked on the SBHS side.
+      endSession();
+      throw new SbhsError("SBHS no longer lets Synchron read your data. Reconnect your account in Settings.", 401);
+    }
     if (res.status === 401 || res.status === 403) {
       throw new SbhsError("SBHS didn't allow access to this. Try reconnecting your account in Settings.", res.status);
     }
@@ -43,6 +48,10 @@ export async function sbhsGet(path: string, params: Record<string, string> = {},
       continue;
     }
     if (!res.ok) throw new SbhsError(`The SBHS Student Portal returned an error (${res.status}).`, res.status);
-    return (await res.json()) as unknown;
+    try {
+      return (await res.json()) as unknown;
+    } catch {
+      throw new SbhsError("The SBHS Student Portal sent a reply Synchron couldn't read.", res.status);
+    }
   }
 }

@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { groupHomework } from "@/lib/homework";
-import { useConnected, useNotices, useProfile } from "@/lib/school-data";
+import { useConnected, useConnection, useNotices, useProfile } from "@/lib/school-data";
 import { homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
 import { dueLabel, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -154,7 +154,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const prefs = prefsStore.use();
-  const connected = useConnected();
+  const connection = useConnection();
+  const connected = connection === "connected";
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", prefs.theme === "dark");
@@ -179,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Synchron"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <span className={cn("size-2 rounded-full", connected ? "bg-success" : "bg-warning")} />
-            <span className="hidden sm:inline">{connected ? "Synced" : "Demo mode"}</span>
+            <span className="hidden sm:inline">{connected ? "Synced" : connection === "ended" ? "Reconnect SBHS" : "Demo mode"}</span>
           </Link>
           <Notifications />
           <button

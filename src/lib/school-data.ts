@@ -3,14 +3,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { dayOffReason, termEvents } from "./calendar";
 import {
   adaptBells, adaptCycle, adaptDayTimetable, adaptDays, adaptEvents, adaptNotices, adaptParticipation, adaptProfile,
+  adaptTerms,
 } from "./sbhs/adapters";
-import { tokensStore } from "./sbhs/auth";
+import { effectiveClientId, sbhsSettingsStore, sessionEndedStore, tokensStore } from "./sbhs/auth";
 import { sbhsGet } from "./sbhs/client";
 import { DEMO_BELLS, DEMO_PROFILE, demoCycle, demoEvents, demoLessons, demoNotices } from "./sbhs/demo";
+import { shortDate } from "./time";
 import { buildRows } from "./timetable";
-import type { SchoolEvent } from "./types";
+import type { NoticeList, SchoolEvent } from "./types";
 
 const HOUR = 3_600_000;
 const common = { retry: false, refetchOnWindowFocus: false } as const;
@@ -36,6 +39,30 @@ export function useConnected(): boolean {
   return tokensStore.use() !== null;
 }
 
+/**
+ * connected: signed in. ended: SBHS expired or revoked the sign-in. disconnected: ready to sign in.
+ * unconfigured: no Client ID yet, so signing in isn't possible.
+ */
+export type ConnectionState = "connected" | "ended" | "disconnected" | "unconfigured";
+
+export function useConnection(): ConnectionState {
+  const connected = useConnected();
+  const ended = sessionEndedStore.use();
+  const settings = sbhsSettingsStore.use();
+  if (connected) return "connected";
+  if (!effectiveClientId(settings)) return "unconfigured";
+  return ended ? "ended" : "disconnected";
+}
+
+/** Term dates and non-teaching days for the current year (public, no sign-in needed). */
+export function useTerms() {
+  return useClientQuery({
+    queryKey: ["sbhs", "terms"],
+    staleTime: 12 * HOUR,
+    queryFn: async () => adaptTerms(await sbhsGet("calendar/terms.json")),
+  });
+}
+
 /** Bell times, calendar day and lessons for one date. */
 export function useDay(date: string | null) {
   const connected = useConnected();
@@ -48,10 +75,13 @@ export function useDay(date: string | null) {
     queryFn: async () => adaptDays(await sbhsGet("calendar/days.json", { from: date ?? "", to: date ?? "" })),
   });
   const info = (date !== null ? days.data?.[date] : undefined) ?? null;
+  // SBHS lists weekends and holidays too, with day number 0.
+  const schoolDay = info !== null && info.dayNumber > 0;
+  const terms = useTerms();
 
   const bells = useClientQuery({
     queryKey: ["sbhs", "bells", date, source],
-    enabled: info !== null,
+    enabled: schoolDay,
     staleTime: HOUR,
     queryFn: async () => {
       try {
@@ -65,12 +95,17 @@ export function useDay(date: string | null) {
 
   const lessons = useClientQuery({
     queryKey: ["lessons", source, date],
-    enabled: info !== null,
+    enabled: schoolDay,
     staleTime: 5 * 60_000,
-    queryFn: async () =>
-      connected
-        ? adaptDayTimetable(await sbhsGet("timetable/daytimetable.json", { date: date ?? "" }, true))
-        : demoLessons(info?.dayNumber ?? 0),
+    queryFn: async () => {
+      if (!connected) return demoLessons(info?.dayNumber ?? 0);
+      const day = adaptDayTimetable(await sbhsGet("timetable/daytimetable.json", { date: date ?? "" }, true));
+      // SBHS can answer with a different day than the one asked for; never show it under the wrong date.
+      if (day.date && date && day.date !== date) {
+        throw new Error(`SBHS sent the timetable for ${shortDate(day.date)} instead of ${shortDate(date)}.`);
+      }
+      return day.lessons;
+    },
   });
 
   const rows = useMemo(
@@ -84,7 +119,9 @@ export function useDay(date: string | null) {
     info,
     rows,
     error,
-    loading: date === null || (!error && (days.isPending || (info !== null && (bells.isPending || lessons.isPending)))),
+    /** Why there's no school, when SBHS lists no school day for this date. */
+    offReason: date !== null && !schoolDay && !days.isPending && !days.error ? dayOffReason(date, terms.data, info?.dayName) : "",
+    loading: date === null || (!error && (days.isPending || (schoolDay && (bells.isPending || lessons.isPending)))),
     updatedAt: lessons.dataUpdatedAt,
     retry: () => {
       void days.refetch();
@@ -104,20 +141,32 @@ export function useCycle(enabled: boolean) {
   });
 }
 
-export function useNotices(today: string | null) {
+/**
+ * Daily notices or barcode station news. `date` asks for a particular day; without it SBHS
+ * picks the current one. The date SBHS actually answered for is in the result's `date`.
+ */
+export function useNotices(today: string | null, options: { kind?: "daily" | "barcode"; date?: string | null } = {}) {
   const connected = useConnected();
+  const kind = options.kind ?? "daily";
+  const date = options.date && options.date !== today ? options.date : null;
   return useClientQuery({
-    queryKey: ["notices", connected, today],
+    queryKey: ["notices", kind, connected, today, date],
     enabled: today !== null,
     staleTime: 10 * 60_000,
-    queryFn: async () =>
-      connected ? adaptNotices(await sbhsGet("dailynews/list.json", {}, true)) : demoNotices(today ?? ""),
+    queryFn: async (): Promise<NoticeList> => {
+      if (!connected) return kind === "daily" ? demoNotices(date ?? today ?? "") : { date: date ?? today ?? "", notices: [] };
+      const params: Record<string, string> = date ? { date } : {};
+      return kind === "daily"
+        ? adaptNotices(await sbhsGet("dailynews/list.json", params, true))
+        : adaptNotices(await sbhsGet("barcodenews/list.json", params, true), "barcode-");
+    },
   });
 }
 
 export function useSchoolEvents(from: string | null, to: string | null) {
   const connected = useConnected();
-  return useClientQuery({
+  const terms = useTerms();
+  const query = useClientQuery({
     queryKey: ["events", connected, from, to],
     enabled: from !== null && to !== null,
     staleTime: 10 * 60_000,
@@ -133,6 +182,12 @@ export function useSchoolEvents(from: string | null, to: string | null) {
       );
     },
   });
+  // Term dates and non-teaching days are public school information, added to the same list.
+  const data = useMemo(
+    () => (query.data && terms.data && from && to ? [...termEvents(terms.data, from, to), ...query.data] : query.data),
+    [query.data, terms.data, from, to],
+  );
+  return { ...query, data };
 }
 
 export function useProfile() {

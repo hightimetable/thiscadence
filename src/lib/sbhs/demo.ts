@@ -65,15 +65,17 @@ export function demoNotices(today: string): NoticeList {
       {
         id: "demo-1", title: "Sample notice: Library opening hours", author: "Sample author", audience: "All years",
         body: "This is a sample notice shown in demo mode. Real notices appear here once an SBHS account is connected.",
-        isMeeting: false, meeting: "",
+        isMeeting: false, meeting: "", years: [], dates: [], priority: 0,
       },
       {
         id: "demo-2", title: "Sample notice: Chess club meeting", author: "Sample author", audience: "Years 7–9",
         body: "A sample meeting notice, to show how meetings are marked.", isMeeting: true, meeting: "Lunch",
+        years: ["7", "8", "9"], dates: [], priority: 0,
       },
       {
         id: "demo-3", title: "Sample notice: Uniform reminder", author: "Sample author", audience: "All years",
         body: "Another sample notice. None of this content comes from the school.", isMeeting: false, meeting: "",
+        years: [], dates: [], priority: 0,
       },
     ],
   };

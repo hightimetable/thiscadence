@@ -33,6 +33,8 @@ use the editor.
 
 - SBHS API responses are fetched in the browser and never stored, logged or cached on a server. Why: SBHS API terms forbid central storage of student data.
 - `src/lib/sbhs/token.functions.ts` is the only server code touching SBHS; it is a stateless pass-through for the token exchange and reads the optional `SBHS_APP_SECRET` from `process.env`. Why: the secret must never reach browser code.
+- The SBHS Client ID and redirect URI come from `sbhsSettingsStore` in `src/lib/sbhs/auth.ts` (set in Settings), falling back to `SBHS_APP_ID` in `config.ts` and `<origin>/auth/callback`; the browser passes the Client ID to the token function. Tokens are never typed in or exported. Why: the app owner configures the registration without code changes, and only public identifiers are user-editable.
+- When SBHS rejects a refreshed token or the refresh itself, call `endSession()` (not `disconnect()`), and read connection state through `useConnection()`. Why: the UI must tell an ended or revoked session apart from never having connected.
 - Screens read school data only through hooks in `src/lib/school-data.ts`, which call `src/lib/sbhs/adapters.ts`; components never see raw SBHS responses. Why: keeps undocumented fields out of the UI.
 - Adapters read only fields SBHS returns and throw on unrecognised shapes; demo content lives in `src/lib/sbhs/demo.ts` and is shown only when not connected, always with a `SourceBadge`. Why: sample data must never pass as school data.
 - User-created data lives in localStorage stores in `src/lib/store.ts` (with zod cleaning on read and import); no database. Why: the product keeps student data on the device.

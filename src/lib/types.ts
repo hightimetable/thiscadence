@@ -102,6 +102,12 @@ export interface Notice {
   audience: string;
   isMeeting: boolean;
   meeting: string;
+  /** Year groups the notice is for; empty when SBHS doesn't say. */
+  years: string[];
+  /** Dates the notice runs on, as SBHS sends them. */
+  dates: string[];
+  /** Higher numbers come first; 0 when SBHS sends no weighting. */
+  priority: number;
 }
 
 export interface NoticeList {
@@ -130,5 +136,23 @@ export interface Participation {
   year: string;
   activity: string;
   category: string;
+  categoryName: string;
   points: number;
+  /** The points cap SBHS returns for this entry, when it returns one. */
+  pointsCap: number | null;
+}
+
+/** One day's lessons as SBHS returned them, with the date SBHS says they are for. */
+export interface DayLessons {
+  date: string;
+  dayName: string;
+  routine: string;
+  lessons: Record<string, Lesson>;
+}
+
+export interface Terms {
+  terms: Array<{ term: number; start: string; end: string }>;
+  /** Date -> the label SBHS gives that day. */
+  publicHolidays: Record<string, string>;
+  developmentDays: Record<string, string>;
 }

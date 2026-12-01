@@ -1,5 +1,6 @@
-// SBHS Student Portal connection settings. The App ID is a public identifier.
+// SBHS Student Portal connection settings. The App ID (Client ID) is a public identifier.
 // The App Secret never goes here or anywhere in browser code.
+// This is the ID built in for everyone; Settings can override it in one browser.
 export const SBHS_APP_ID: string = "";
 
 export const SBHS = {
@@ -8,5 +9,3 @@ export const SBHS = {
   api: "https://student.sbhs.net.au/api/",
   scope: "all-ro",
 } as const;
-
-export const isSbhsConfigured = () => SBHS_APP_ID.trim() !== "";

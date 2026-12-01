@@ -5,10 +5,10 @@ import { useState } from "react";
 import { CycleTimetable, DayTimetable, NowCard, type ExtraItem } from "@/components/timetable";
 import { EmptyState, ErrorState, Panel, Segmented, SourceBadge } from "@/components/ui-bits";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buildCalItems } from "@/lib/calendar";
+import { buildCalItems, noticesForYear } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
 import { groupHomework } from "@/lib/homework";
-import { useConnected, useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
+import { useConnection, useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
 import { eventsStore, homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
 import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, useNow, weekdayName } from "@/lib/time";
 
@@ -30,7 +30,8 @@ function Dashboard() {
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
 
-  const connected = useConnected();
+  const connection = useConnection();
+  const connected = connection === "connected";
   const prefs = prefsStore.use();
   const profile = useProfile();
   const day = useDay(date);
@@ -40,6 +41,7 @@ function Dashboard() {
   const personal = eventsStore.use();
   const read = readNoticesStore.use();
   const notices = useNotices(today);
+  const myNotices = noticesForYear(notices.data?.notices ?? [], profile.data?.yearGroup ?? "");
   const upcoming = useSchoolEvents(today, today ? addDays(today, 14) : null);
   const dayEvents = useSchoolEvents(date, date);
 
@@ -82,9 +84,9 @@ function Dashboard() {
               <>
                 <span className="inline-flex items-center gap-2 rounded-full bg-warning-soft px-3 py-1 text-sm font-medium text-warning">
                   <span className="size-1.5 rounded-full bg-current" />
-                  Demo mode · sample classes, not your real timetable
+                  {connection === "ended" ? "SBHS session ended · showing sample classes" : "Demo mode · sample classes, not your real timetable"}
                 </span>
-                <Link to="/settings" className="text-sm font-medium text-info underline-offset-4 hover:underline">Connect SBHS</Link>
+                <Link to="/settings" className="text-sm font-medium text-info underline-offset-4 hover:underline">{connection === "ended" ? "Reconnect SBHS" : "Connect SBHS"}</Link>
               </>
             )}
           </div>
@@ -119,7 +121,7 @@ function Dashboard() {
                       <h2 className="text-2xl font-semibold tracking-tight">{weekdayName(date)}</h2>
                       <span className="text-muted-foreground">
                         {dayMonth(date)}
-                        {day.info ? `, Wk ${day.info.week}${day.info.weekType}` : ""}
+                        {day.info && day.info.dayNumber > 0 ? `, Wk ${day.info.week}${day.info.weekType}` : ""}
                       </span>
                     </>
                   ) : (
@@ -142,7 +144,11 @@ function Dashboard() {
                 </div>
               ) : day.rows.length === 0 ? (
                 <>
-                  <EmptyState icon={CalendarOff} title="No lessons on this day" text="It's a weekend, a holiday, or there's nothing timetabled." />
+                  <EmptyState
+                    icon={CalendarOff}
+                    title={day.offReason || "No lessons on this day"}
+                    text={day.offReason ? "SBHS lists no school day for this date." : "Nothing is timetabled for you on this day."}
+                  />
                   {extras.length ? <div className="mt-4"><DayTimetable rows={[]} seconds={null} extras={extras} /></div> : null}
                 </>
               ) : (
@@ -155,7 +161,7 @@ function Dashboard() {
         <aside className="min-w-0 space-y-4">
           {sydney && !todayDay.loading && !todayDay.error ? (
             todayDay.rows.length ? <NowCard rows={todayDay.rows} seconds={sydney.seconds} /> : (
-              <section className="panel p-6"><p className="text-xl font-semibold tracking-tight">No school today</p><p className="mt-1 text-sm text-muted-foreground">Enjoy the break.</p></section>
+              <section className="panel p-6"><p className="text-xl font-semibold tracking-tight">No school today</p><p className="mt-1 text-sm text-muted-foreground">{todayDay.offReason && todayDay.offReason !== "No school" ? `${todayDay.offReason}. ` : ""}Enjoy the break.</p></section>
             )
           ) : todayDay.error ? null : <Skeleton className="h-52 rounded-2xl" />}
 
@@ -179,11 +185,11 @@ function Dashboard() {
               <p className="text-sm text-muted-foreground">Notices didn't load. <button type="button" className="text-info hover:underline" onClick={() => void notices.refetch()}>Try again</button></p>
             ) : !notices.data ? (
               <Skeleton className="h-16" />
-            ) : notices.data.notices.length === 0 ? (
+            ) : myNotices.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><Newspaper className="size-4" /> No notices today.</p>
             ) : (
               <ul className="space-y-2.5">
-                {notices.data.notices.slice(0, 3).map((n) => (
+                {myNotices.slice(0, 3).map((n) => (
                   <li key={n.id} className="text-sm">
                     <Link to="/notices" className="flex items-baseline gap-2 hover:underline">
                       {!read.includes(n.id) ? <span className="size-1.5 shrink-0 rounded-full bg-info" /> : null}

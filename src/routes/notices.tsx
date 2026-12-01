@@ -1,34 +1,49 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ExternalLink, Newspaper, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Newspaper, Search } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState, ErrorState, PageHeader, Segmented, SourceBadge } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { noticesForYear } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
-import { useConnected, useNotices } from "@/lib/school-data";
+import { useConnected, useNotices, useProfile } from "@/lib/school-data";
 import { readNoticesStore } from "@/lib/store";
-import { shortDate, useToday } from "@/lib/time";
+import { addDays, shortDate, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/notices")({
-  head: () => pageHead("Notices", "School notices and daily news, with search and read tracking."),
+  head: () => pageHead("Notices", "Daily notices and barcode station news, with search, year filtering and read tracking."),
   component: NoticesPage,
 });
 
 type Filter = "all" | "unread" | "meetings";
+type Kind = "daily" | "barcode";
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function NoticesPage() {
   const today = useToday();
   const connected = useConnected();
-  const notices = useNotices(today);
+  const profile = useProfile();
+  const [kind, setKind] = useState<Kind>("daily");
+  const [picked, setPicked] = useState<string | null>(null);
+  const date = picked ?? today;
+  const notices = useNotices(today, { kind, date });
+  const [myYearOnly, setMyYearOnly] = useState(true);
+  const year = profile.data?.yearGroup ?? "";
   const read = readNoticesStore.use();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const all = notices.data?.notices ?? [];
+  const everything = notices.data?.notices ?? [];
+  const all = myYearOnly ? noticesForYear(everything, year) : everything;
+  // SBHS says which day it answered for; that can differ from the day asked for.
+  const returned = notices.data?.date ?? "";
+  const shownDate = ISO.test(returned) ? returned : null;
+  const what = kind === "daily" ? "Daily notices" : "Barcode station news";
   const q = query.trim().toLowerCase();
   const list = all.filter(
     (n) =>
@@ -41,7 +56,7 @@ function NoticesPage() {
     <div>
       <PageHeader
         title="Notices"
-        subtitle={notices.data?.date && /^\d{4}-\d{2}-\d{2}$/.test(notices.data.date) ? `Daily notices for ${shortDate(notices.data.date)}` : "Daily notices from the school"}
+        subtitle={shownDate ? `${what} for ${shortDate(shownDate)}` : `${what} from the school`}
         actions={
           <>
             <SourceBadge kind={connected ? "verified" : "demo"} />
@@ -51,6 +66,26 @@ function NoticesPage() {
           </>
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label="Type of notices"
+          value={kind}
+          options={[{ value: "daily", label: "Daily notices" }, { value: "barcode", label: "Barcode news" }]}
+          onChange={(k) => { setKind(k); setOpenId(null); }}
+        />
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" aria-label="Previous day" disabled={!date} onClick={() => date && setPicked(addDays(date, -1))}><ChevronLeft /></Button>
+          <span className="min-w-28 text-center text-sm font-medium">{date ? (date === today ? "Today" : shortDate(date)) : ""}</span>
+          <Button variant="ghost" size="icon" aria-label="Next day" disabled={!date} onClick={() => date && setPicked(addDays(date, 1))}><ChevronRight /></Button>
+          {picked && picked !== today ? <Button variant="link" size="sm" onClick={() => setPicked(null)}>Today</Button> : null}
+        </div>
+      </div>
+      {shownDate && date && shownDate !== date ? (
+        <p role="status" className="mb-4 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
+          SBHS has nothing for {shortDate(date)}; these are for {shortDate(shownDate)}.
+        </p>
+      ) : null}
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <div className="relative min-w-52 flex-1">
@@ -63,6 +98,12 @@ function NoticesPage() {
           options={[{ value: "all", label: "All" }, { value: "unread", label: "Unread" }, { value: "meetings", label: "Meetings" }]}
           onChange={setFilter}
         />
+        {year ? (
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={myYearOnly} onCheckedChange={setMyYearOnly} aria-label={`Only Year ${year}`} />
+            Only Year {year}
+          </label>
+        ) : null}
         {all.some((n) => !read.includes(n.id)) ? (
           <Button variant="ghost" size="sm" onClick={() => readNoticesStore.update((ids) => [...new Set([...ids, ...all.map((n) => n.id)])])}>Mark all read</Button>
         ) : null}
@@ -73,7 +114,11 @@ function NoticesPage() {
       ) : !notices.data ? (
         <div className="space-y-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
       ) : all.length === 0 ? (
-        <EmptyState icon={Newspaper} title="No notices today" text="When the school posts notices, they'll appear here." />
+        <EmptyState
+          icon={Newspaper}
+          title={kind === "daily" ? "No notices for this day" : "No barcode news for this day"}
+          text={everything.length > all.length ? `There are ${everything.length} for other year groups. Switch off "Only Year ${year}" to see them.` : connected ? "When the school posts some, they'll appear here." : "Demo mode has no sample content here. Connect your SBHS account to see the real thing."}
+        />
       ) : list.length === 0 ? (
         <EmptyState icon={Search} title="Nothing matches" text="Try a different search or filter." />
       ) : (
@@ -91,11 +136,17 @@ function NoticesPage() {
                 >
                   <span className={cn("mt-2 size-2 rounded-full", unread ? "bg-info" : "bg-transparent")} aria-label={unread ? "Unread" : undefined} />
                   <span className="min-w-0">
-                    <span className={cn("block", unread ? "font-semibold" : "font-medium")}>{n.title}</span>
+                    <span className={cn("block", unread ? "font-semibold" : "font-medium")}>
+                      {n.title}
+                      {n.priority > 0 ? <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 align-middle text-xs font-medium text-warning">Priority</span> : null}
+                    </span>
                     <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
                       {n.author ? <span>{n.author}</span> : null}
                       {n.audience ? <span>{n.audience}</span> : null}
                       {n.isMeeting ? <span className="font-medium text-info">Meeting{n.meeting ? ` · ${n.meeting}` : ""}</span> : null}
+                      {n.dates.length > 1 ? (
+                        <span>{n.dates.map((d) => (ISO.test(d) ? shortDate(d) : d)).slice(0, 4).join(", ")}{n.dates.length > 4 ? "…" : ""}</span>
+                      ) : null}
                     </span>
                     {open ? <span className="mt-3 block whitespace-pre-line text-[0.95rem] leading-relaxed">{n.body || "This notice has no further text."}</span> : null}
                   </span>

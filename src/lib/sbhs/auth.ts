@@ -23,7 +23,27 @@ function cleanTokens(raw: unknown): Tokens | null {
 /** Kept only in this browser, and never included in exports. */
 export const tokensStore = createStore<Tokens | null>("sbhs.tokens", null, cleanTokens, false);
 
+export interface SbhsSettings {
+  clientId: string;
+  redirectUri: string;
+}
+
+function cleanSettings(raw: unknown): SbhsSettings {
+  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const text = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 500) : "");
+  return { clientId: text(o["clientId"]), redirectUri: text(o["redirectUri"]) };
+}
+
+/** Connection settings typed into Settings. Empty values fall back to the built-in ones. */
+export const sbhsSettingsStore = createStore<SbhsSettings>("sbhs.settings", { clientId: "", redirectUri: "" }, cleanSettings, false);
+
+/** True after SBHS ended the session itself (expired or revoked), until the student reconnects or disconnects. */
+export const sessionEndedStore = createStore<boolean>("sbhs.ended", false, (raw) => raw === true, false);
+
 export class AuthError extends Error {}
+
+export const effectiveClientId = (settings: SbhsSettings) => settings.clientId.trim() || SBHS_APP_ID.trim();
+export const defaultRedirectUri = () => `${window.location.origin}/auth/callback`;
 
 const VERIFIER_KEY = "synchron.sbhs.verifier";
 const STATE_KEY = "synchron.sbhs.state";
@@ -36,10 +56,14 @@ function base64Url(bytes: Uint8Array): string {
 
 const randomString = (bytes: number) => base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 
-export const redirectUri = () => `${window.location.origin}/auth/callback`;
+const clientId = () => effectiveClientId(sbhsSettingsStore.get());
+
+/** Must match the address registered with SBHS exactly. */
+export const redirectUri = () => sbhsSettingsStore.get().redirectUri.trim() || defaultRedirectUri();
 
 /** Sends the student to the official SBHS sign-in and consent page. */
 export async function startLogin(): Promise<void> {
+  if (!clientId()) throw new AuthError("Add your SBHS Client ID in Settings first.");
   const verifier = randomString(48);
   const state = randomString(16);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
@@ -48,7 +72,7 @@ export async function startLogin(): Promise<void> {
   const url = new URL(SBHS.authorize);
   url.search = new URLSearchParams({
     response_type: "code",
-    client_id: SBHS_APP_ID,
+    client_id: clientId(),
     redirect_uri: redirectUri(),
     scope: SBHS.scope,
     state,
@@ -67,8 +91,17 @@ export async function completeLogin(code: string, state: string): Promise<void> 
   if (!verifier || !expected || expected !== state) {
     throw new AuthError("This sign-in link is no longer valid. Please connect again from Settings.");
   }
-  const res = await sbhsToken({ data: { grant: "code", code, verifier, redirectUri: redirectUri() } });
-  if (!res.ok) throw new AuthError(`SBHS didn't complete the sign-in (${res.error}).`);
+  const res = await sbhsToken({ data: { grant: "code", clientId: clientId(), code, verifier, redirectUri: redirectUri() } });
+  if (!res.ok) {
+    throw new AuthError(
+      res.error === "invalid_client" || res.error === "unauthorized_client"
+        ? "SBHS didn't recognise this app. Check the Client ID and return address in Settings against your SBHS app registration."
+        : res.error === "unreachable"
+          ? "Couldn't reach SBHS sign-in. Try again in a moment."
+          : `SBHS didn't complete the sign-in (${res.error}).`,
+    );
+  }
+  sessionEndedStore.set(false);
   tokensStore.set({
     accessToken: res.accessToken,
     refreshToken: res.refreshToken,
@@ -78,6 +111,13 @@ export async function completeLogin(code: string, state: string): Promise<void> 
 
 export function disconnect() {
   tokensStore.set(null);
+  sessionEndedStore.set(false);
+}
+
+/** SBHS no longer accepts the saved sign-in (expired or revoked): forget it and say so. */
+export function endSession() {
+  tokensStore.set(null);
+  sessionEndedStore.set(true);
 }
 
 let refreshing: Promise<Tokens> | null = null;
@@ -85,13 +125,13 @@ let refreshing: Promise<Tokens> | null = null;
 async function refresh(): Promise<Tokens> {
   const current = tokensStore.get();
   if (!current?.refreshToken) {
-    disconnect();
+    endSession();
     throw new AuthError("Your SBHS session has ended. Reconnect your account in Settings.");
   }
-  const res = await sbhsToken({ data: { grant: "refresh", refreshToken: current.refreshToken } });
+  const res = await sbhsToken({ data: { grant: "refresh", clientId: clientId(), refreshToken: current.refreshToken } });
   if (!res.ok) {
     if (res.status >= 400 && res.status < 500) {
-      disconnect();
+      endSession();
       throw new AuthError("Your SBHS session has ended. Reconnect your account in Settings.");
     }
     throw new Error("Couldn't reach SBHS sign-in. Try again in a moment.");

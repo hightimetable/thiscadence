@@ -1,5 +1,39 @@
-import { addDays } from "./time";
-import type { CalendarVisibility, Homework, PersonalEvent, SchoolEvent } from "./types";
+import { addDays, weekdayIndex } from "./time";
+import type { CalendarVisibility, Homework, Notice, PersonalEvent, SchoolEvent, Terms } from "./types";
+
+/**
+ * Why there is no school on a date, from the term dates SBHS publishes and the name
+ * SBHS gives the day ("holiday", "weekend").
+ */
+export function dayOffReason(date: string, terms: Terms | undefined, dayName = ""): string {
+  const label = terms?.publicHolidays[date] ?? terms?.developmentDays[date];
+  if (weekdayIndex(date) >= 5) return "Weekend";
+  if (label) return label;
+  if (terms && terms.terms.length > 0 && !terms.terms.some((t) => date >= t.start && date <= t.end)) return "School holidays";
+  return dayName.toLowerCase() === "holiday" ? "Holiday" : "No school";
+}
+
+/** Term starts and ends, and weekday non-teaching days, as school calendar entries. */
+export function termEvents(terms: Terms, from: string, to: string): SchoolEvent[] {
+  const out: SchoolEvent[] = [];
+  const add = (date: string, title: string) => {
+    if (date >= from && date <= to) out.push({ id: `term-${date}-${title}`, date, time: "", title, detail: "", type: "term" });
+  };
+  for (const t of terms.terms) {
+    add(t.start, `Term ${t.term} starts`);
+    add(t.end, `Term ${t.term} ends`);
+  }
+  for (const [date, label] of Object.entries({ ...terms.developmentDays, ...terms.publicHolidays })) {
+    if (weekdayIndex(date) < 5) add(date, label || "No school");
+  }
+  return out;
+}
+
+/** Notices for one year group. Notices that don't name any year are for everyone. */
+export function noticesForYear(notices: Notice[], yearGroup: string): Notice[] {
+  if (!yearGroup) return notices;
+  return notices.filter((n) => n.years.length === 0 || n.years.includes(yearGroup));
+}
 
 export interface CalItem {
   id: string;
