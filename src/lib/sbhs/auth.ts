@@ -1,5 +1,5 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
-// The student signs in on the official SBHS page; Synchron never sees their password.
+// The student signs in on the official SBHS page; Bellwise never sees their password.
 import { createStore } from "../store";
 import { buildAuthorizeUrl, SBHS_APP_ID, SBHS_REDIRECT_URI } from "./config";
 import { sbhsToken } from "./token.functions";
@@ -32,8 +32,8 @@ export const sessionEndedStore = createStore<boolean>("sbhs.ended", false, (raw)
 export class AuthError extends Error {}
 
 
-const VERIFIER_KEY = "synchron.sbhs.verifier";
-const STATE_KEY = "synchron.sbhs.state";
+const VERIFIER_KEY = "bellwise.sbhs.verifier";
+const STATE_KEY = "bellwise.sbhs.state";
 
 function base64Url(bytes: Uint8Array): string {
   let s = "";
@@ -50,7 +50,7 @@ export const redirectUri = () => SBHS_REDIRECT_URI.trim() || `${window.location.
 
 /** Sends the student to the official SBHS sign-in and consent page. */
 export async function startLogin(): Promise<void> {
-  if (!clientId()) throw new AuthError("SBHS login is not configured yet.");
+  if (!clientId()) throw new AuthError("SBHS login is not configured yet. Please contact the app developer.");
   const verifier = randomString(48);
   const state = randomString(16);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
@@ -74,7 +74,7 @@ export async function completeLogin(code: string, state: string): Promise<void> 
   if (!res.ok) {
     throw new AuthError(
       res.error === "invalid_client" || res.error === "unauthorized_client"
-        ? "SBHS didn't recognise Synchron. Its Client ID or return address doesn't match the SBHS app registration."
+        ? "SBHS didn't recognise Bellwise. Its Client ID or return address doesn't match the SBHS app registration."
         : res.error === "unreachable"
           ? "Couldn't reach SBHS sign-in. Try again in a moment."
           : `SBHS didn't complete the sign-in (${res.error}).`,

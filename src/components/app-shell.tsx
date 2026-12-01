@@ -15,7 +15,7 @@ import { dueLabel, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const MAIN = [
-  { to: "/", label: "My Synchron", icon: Home },
+  { to: "/", label: "My day", icon: Home },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/homework", label: "Homework", icon: BookOpen },
   { to: "/notices", label: "Notices", icon: Newspaper },
@@ -34,7 +34,7 @@ const EXTERNAL: Array<{ href: string; label: string; icon: LucideIcon }> = [
 ];
 
 const TITLES: Record<string, string> = {
-  "/": "My Synchron", "/calendar": "Calendar", "/homework": "Homework", "/notices": "Notices", "/awards": "Awards",
+  "/": "My day", "/calendar": "Calendar", "/homework": "Homework", "/notices": "Notices", "/awards": "Awards",
   "/clipboard": "Clipboard", "/links": "School Links", "/settings": "Settings", "/auth/callback": "Connecting",
 };
 
@@ -44,10 +44,9 @@ const activeClass = "bg-accent text-foreground hover:bg-accent";
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-9 shrink-0", className)} aria-hidden="true">
-      <circle cx="32" cy="32" r="32" className="fill-highlight/50" />
-      <circle cx="32" cy="32" r="13" fill="none" className="stroke-foreground" strokeWidth="5" strokeDasharray="14 6.4" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="3.5" className="fill-foreground" />
-      <circle cx="50" cy="52" r="8" className="fill-info" />
+      <rect width="64" height="64" rx="18" className="fill-highlight/50" />
+      <path d="M32 13c-8 0-13 6-13 14v8l-4 7h34l-4-7v-8c0-8-5-14-13-14z" fill="none" className="stroke-foreground" strokeWidth="5" strokeLinejoin="round" />
+      <circle cx="32" cy="51" r="4.5" className="fill-info" />
     </svg>
   );
 }
@@ -72,7 +71,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col px-3 py-5">
       <Link to="/" {...(onNavigate ? { onClick: onNavigate } : {})} className="mb-6 flex items-center gap-3 px-3">
         <Logo />
-        <span className="text-lg font-semibold tracking-tight">Synchron</span>
+        <span className="text-lg font-semibold tracking-tight">Bellwise</span>
       </Link>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto">
         {group(MAIN)}
@@ -178,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Synchron"}</p>
+          <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Bellwise"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <span className="size-2 rounded-full bg-success" />
             <span className="hidden sm:inline">Synced</span>

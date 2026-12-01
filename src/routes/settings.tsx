@@ -106,7 +106,7 @@ function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 py-2">
             <span>
               <span className="block font-medium">School cycle</span>
-              <span className="block text-sm text-muted-foreground">Which timetable opens first on My Synchron.</span>
+              <span className="block text-sm text-muted-foreground">Which timetable opens first on My day.</span>
             </span>
             <Segmented label="Default timetable" value={prefs.timetableView} options={[{ value: "daily", label: "Daily" }, { value: "cycle", label: "Cycle" }]} onChange={(timetableView) => patch({ timetableView })} />
           </div>
@@ -130,10 +130,10 @@ function SettingsPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <JsonButtons
-              onExport={() => downloadJson("synchron-backup.json", exportAll())}
+              onExport={() => downloadJson("bellwise-backup.json", exportAll())}
               onImport={(data) => {
                 const sections = importAll(data);
-                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a Synchron backup.";
+                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a Bellwise backup.";
               }}
             />
             <AlertDialog>

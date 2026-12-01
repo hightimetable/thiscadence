@@ -83,9 +83,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Synchron" },
+      { title: "Bellwise" },
       { name: "description", content: "An all-in-one student dashboard for Sydney Boys High School." },
-      { property: "og:title", content: "Synchron" },
+      { property: "og:title", content: "Bellwise" },
       { property: "og:description", content: "An all-in-one student dashboard for Sydney Boys High School." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

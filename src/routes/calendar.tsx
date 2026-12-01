@@ -152,7 +152,7 @@ function CalendarPage() {
         actions={
           <>
             <JsonButtons
-              onExport={() => downloadJson("synchron-personal-calendar.json", exportCalendar())}
+              onExport={() => downloadJson("bellwise-personal-calendar.json", exportCalendar())}
               onImport={(data) => {
                 const count = importInto(eventsStore, cleanEvents(data));
                 const visibility = typeof data === "object" && data !== null ? (data as Record<string, unknown>)["calendarVisibility"] : undefined;

@@ -14,7 +14,7 @@ import { eventsStore, homeworkStore, prefsStore, readNoticesStore } from "@/lib/
 import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, syncedLabel, useNow, weekdayName } from "@/lib/time";
 
 export const Route = createFileRoute("/")({
-  head: () => pageHead("My Synchron", "Today's timetable, current lesson, homework, notices and school events in one place."),
+  head: () => pageHead("My day", "Today's timetable, current lesson, homework, notices and school events in one place."),
   component: Dashboard,
 });
 

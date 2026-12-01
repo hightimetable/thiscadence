@@ -61,7 +61,7 @@ export function LoginButton({ label, className, disabled }: { label: string; cla
 function LoginScreen({ ended }: { ended: boolean }) {
   return (
     <Frame>
-      <h1 className="mt-6 font-display text-5xl leading-none tracking-tight">Synchron</h1>
+      <h1 className="mt-6 font-display text-5xl leading-none tracking-tight">Bellwise</h1>
       {ended ? (
         <div role="status" className="mt-6 rounded-2xl bg-warning-soft px-4 py-3 text-warning">
           <p className="font-semibold">Session ended</p>
@@ -74,13 +74,12 @@ function LoginScreen({ ended }: { ended: boolean }) {
       )}
       {SBHS_CONFIGURED ? null : (
         <div role="alert" className="mt-6 rounded-2xl bg-warning-soft px-4 py-3 text-warning">
-          <p className="font-semibold">SBHS login is not configured yet</p>
-          <p className="mt-1 text-sm">The developer of Synchron still has to add its SBHS Client ID. There is nothing for you to enter.</p>
+          <p className="font-medium">SBHS login is not configured yet. Please contact the app developer.</p>
         </div>
       )}
       <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" disabled={!SBHS_CONFIGURED} />
       <p className="mt-5 text-sm text-muted-foreground">
-        You sign in on the official SBHS page. Synchron never sees your password, only reads your data, and keeps it in this browser.
+        You sign in on the official SBHS page. Bellwise never sees your password, only reads your data, and keeps it in this browser.
       </p>
     </Frame>
   );

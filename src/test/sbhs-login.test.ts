@@ -6,14 +6,14 @@ import { monthsBetween } from "@/lib/time";
 describe("SBHS sign-in request", () => {
   it("asks the official SBHS page for a read-only authorization code with PKCE", () => {
     const url = new URL(
-      buildAuthorizeUrl({ clientId: "synchron_app", redirectUri: "https://synchron.example/auth/callback", state: "st4te", challenge: "ch4llenge" }),
+      buildAuthorizeUrl({ clientId: "bellwise_app", redirectUri: "https://bellwise.example/auth/callback", state: "st4te", challenge: "ch4llenge" }),
     );
 
     expect(url.origin + url.pathname).toBe("https://auth.sbhs.net.au/authorize");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       response_type: "code",
-      client_id: "synchron_app",
-      redirect_uri: "https://synchron.example/auth/callback",
+      client_id: "bellwise_app",
+      redirect_uri: "https://bellwise.example/auth/callback",
       scope: "all-ro",
       state: "st4te",
       code_challenge: "ch4llenge",

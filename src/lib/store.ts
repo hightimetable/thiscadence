@@ -6,7 +6,7 @@ import type {
   AwardsData, CalendarVisibility, ClipboardData, Homework, ManualItem, PersonalEvent, Prefs,
 } from "./types";
 
-const PREFIX = "synchron.";
+const PREFIX = "bellwise.";
 
 export interface Store<T> {
   get(): T;
@@ -246,7 +246,7 @@ export const exportCalendar = () => ({
 
 export function exportAll() {
   return {
-    app: "synchron",
+    app: "bellwise",
     version: 1,
     exportedAt: new Date().toISOString(),
     homework: exportHomework(),
