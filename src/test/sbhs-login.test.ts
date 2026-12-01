@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAuthorizeUrl } from "@/lib/sbhs/config";
+import { buildAuthorizeUrl, resolveSbhsConfig } from "@/lib/sbhs/config";
 import { monthsBetween } from "@/lib/time";
 
 describe("SBHS sign-in request", () => {
@@ -19,6 +19,27 @@ describe("SBHS sign-in request", () => {
       code_challenge: "ch4llenge",
       code_challenge_method: "S256",
     });
+  });
+});
+
+describe("SBHS sign-in settings", () => {
+  it("is not configured until the deployment has a Client ID", () => {
+    expect(resolveSbhsConfig({}).clientId).toBe("");
+    expect(resolveSbhsConfig({ SBHS_CLIENT_ID: "   " }).clientId).toBe("");
+  });
+
+  it("takes the Client ID and return address from the deployment, and never the secret", () => {
+    expect(
+      resolveSbhsConfig({
+        SBHS_CLIENT_ID: " bellwise_app ",
+        SBHS_REDIRECT_URI: "https://bellwise.example/auth/callback",
+        SBHS_APP_SECRET: "keep-me-on-the-server",
+      }),
+    ).toEqual({ clientId: "bellwise_app", redirectUri: "https://bellwise.example/auth/callback" });
+  });
+
+  it("falls back to the site's own callback when the return address is unusable", () => {
+    expect(resolveSbhsConfig({ SBHS_CLIENT_ID: "bellwise_app", SBHS_REDIRECT_URI: "not a url" }).redirectUri).toBe("");
   });
 });
 

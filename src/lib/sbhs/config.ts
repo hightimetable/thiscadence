@@ -1,15 +1,27 @@
-// SBHS Student Portal connection settings. The App ID (Client ID) is a public identifier.
-// The App Secret never goes here or anywhere in browser code.
-// Both values below are this app's own registration in My SBHS Apps, the same for every student.
-// Set them once here, or as VITE_SBHS_CLIENT_ID / VITE_SBHS_REDIRECT_URI in the deployment's environment.
-const env = import.meta.env as Record<string, string | undefined>;
-export const SBHS_APP_ID: string = (env["VITE_SBHS_CLIENT_ID"] ?? "").trim() || "";
+// SBHS Student Portal connection settings for Bellwise's own registration in My SBHS Apps.
+// The developer sets them once as deployment environment variables; students never supply them:
+//   SBHS_CLIENT_ID     the app's Client ID (a public identifier)
+//   SBHS_REDIRECT_URI  the exact return address registered with SBHS (optional)
+//   SBHS_APP_SECRET    only when SBHS requires one; read on the server alone, never sent to a browser
+export interface SbhsConfig {
+  /** Empty when the developer has not configured the app yet. */
+  clientId: string;
+  /** Empty: this site's own /auth/callback. */
+  redirectUri: string;
+}
 
-/** The exact return address registered with SBHS. Empty: this site's own /auth/callback. */
-export const SBHS_REDIRECT_URI: string = (env["VITE_SBHS_REDIRECT_URI"] ?? "").trim() || "";
-
-/** False until the developer has added the Client ID; students can never supply it. */
-export const SBHS_CONFIGURED = SBHS_APP_ID.trim() !== "";
+/** Reads the public sign-in settings from the deployment environment. The secret is never part of it. */
+export function resolveSbhsConfig(env: Record<string, string | undefined>): SbhsConfig {
+  const clientId = (env["SBHS_CLIENT_ID"] ?? env["VITE_SBHS_CLIENT_ID"] ?? "").trim();
+  const redirect = (env["SBHS_REDIRECT_URI"] ?? env["VITE_SBHS_REDIRECT_URI"] ?? "").trim();
+  let redirectUri = "";
+  try {
+    if (redirect && new URL(redirect).protocol === "https:") redirectUri = redirect;
+  } catch {
+    // An unusable address is ignored; the site's own /auth/callback is used instead.
+  }
+  return { clientId, redirectUri };
+}
 
 export const SBHS = {
   authorize: "https://auth.sbhs.net.au/authorize",

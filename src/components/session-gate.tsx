@@ -7,8 +7,7 @@ import { AppShell, Logo } from "@/components/app-shell";
 import { ErrorState } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { IMPORT_STEPS, useAutoRefresh, useConnection, useInitialImport } from "@/lib/school-data";
-import { disconnect, startLogin } from "@/lib/sbhs/auth";
-import { SBHS_CONFIGURED } from "@/lib/sbhs/config";
+import { disconnect, NOT_CONFIGURED, startLogin, useSbhsConfigured } from "@/lib/sbhs/auth";
 import { prefsStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +58,7 @@ export function LoginButton({ label, className, disabled }: { label: string; cla
 }
 
 function LoginScreen({ ended }: { ended: boolean }) {
+  const config = useSbhsConfigured();
   return (
     <Frame>
       <h1 className="mt-6 font-display text-5xl leading-none tracking-tight">Bellwise</h1>
@@ -72,12 +72,12 @@ function LoginScreen({ ended }: { ended: boolean }) {
           Your timetable, notices, school calendar and award points from Sydney Boys High School, in one place.
         </p>
       )}
-      {SBHS_CONFIGURED ? null : (
+      {config !== "missing" ? null : (
         <div role="alert" className="mt-6 rounded-2xl bg-warning-soft px-4 py-3 text-warning">
-          <p className="font-medium">SBHS login is not configured yet. Please contact the app developer.</p>
+          <p className="font-medium">{NOT_CONFIGURED}</p>
         </div>
       )}
-      <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" disabled={!SBHS_CONFIGURED} />
+      <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" disabled={config === "loading" || config === "missing"} />
       <p className="mt-5 text-sm text-muted-foreground">
         You sign in on the official SBHS page. Bellwise never sees your password, only reads your data, and keeps it in this browser.
       </p>

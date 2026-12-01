@@ -1,8 +1,10 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
 // The student signs in on the official SBHS page; Bellwise never sees their password.
 import { createStore } from "../store";
-import { buildAuthorizeUrl, SBHS_APP_ID, SBHS_REDIRECT_URI } from "./config";
-import { sbhsToken } from "./token.functions";
+import { useEffect, useState } from "react";
+
+import { buildAuthorizeUrl, type SbhsConfig } from "./config";
+import { getSbhsConfig, sbhsToken } from "./token.functions";
 
 export interface Tokens {
   accessToken: string;
@@ -43,21 +45,51 @@ function base64Url(bytes: Uint8Array): string {
 
 const randomString = (bytes: number) => base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 
-const clientId = () => SBHS_APP_ID.trim();
+export const NOT_CONFIGURED = "SBHS login is not configured yet. Please contact the app developer.";
+
+let configRequest: Promise<SbhsConfig> | null = null;
+
+/** The app's sign-in settings from the deployment, asked for once per page load. */
+export function loadSbhsConfig(): Promise<SbhsConfig> {
+  configRequest ??= getSbhsConfig().catch((e: unknown) => {
+    configRequest = null;
+    throw e;
+  });
+  return configRequest;
+}
+
+/** "loading" until the settings arrive; "unknown" when they couldn't be fetched. */
+export function useSbhsConfigured(): "loading" | "configured" | "missing" | "unknown" {
+  const [state, setState] = useState<"loading" | "configured" | "missing" | "unknown">("loading");
+  useEffect(() => {
+    let live = true;
+    loadSbhsConfig().then(
+      (c) => live && setState(c.clientId ? "configured" : "missing"),
+      () => live && setState("unknown"),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return state;
+}
 
 /** Must match the address registered with SBHS exactly. */
-export const redirectUri = () => SBHS_REDIRECT_URI.trim() || `${window.location.origin}/auth/callback`;
+const redirectUriFor = (c: SbhsConfig) => c.redirectUri || `${window.location.origin}/auth/callback`;
 
 /** Sends the student to the official SBHS sign-in and consent page. */
 export async function startLogin(): Promise<void> {
-  if (!clientId()) throw new AuthError("SBHS login is not configured yet. Please contact the app developer.");
+  const config = await loadSbhsConfig().catch(() => {
+    throw new AuthError("Couldn't start the SBHS sign-in. Please try again.");
+  });
+  if (!config.clientId) throw new AuthError(NOT_CONFIGURED);
   const verifier = randomString(48);
   const state = randomString(16);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   sessionStorage.setItem(VERIFIER_KEY, verifier);
   sessionStorage.setItem(STATE_KEY, state);
   window.location.assign(
-    buildAuthorizeUrl({ clientId: clientId(), redirectUri: redirectUri(), state, challenge: base64Url(new Uint8Array(digest)) }),
+    buildAuthorizeUrl({ clientId: config.clientId, redirectUri: redirectUriFor(config), state, challenge: base64Url(new Uint8Array(digest)) }),
   );
 }
 
@@ -70,10 +102,13 @@ export async function completeLogin(code: string, state: string): Promise<void> 
   if (!verifier || !expected || expected !== state) {
     throw new AuthError("This sign-in link is no longer valid. Please log in again.");
   }
-  const res = await sbhsToken({ data: { grant: "code", clientId: clientId(), code, verifier, redirectUri: redirectUri() } });
+  const config = await loadSbhsConfig();
+  const res = await sbhsToken({ data: { grant: "code", code, verifier, redirectUri: redirectUriFor(config) } });
   if (!res.ok) {
     throw new AuthError(
-      res.error === "invalid_client" || res.error === "unauthorized_client"
+      res.error === "not_configured"
+        ? NOT_CONFIGURED
+        : res.error === "invalid_client" || res.error === "unauthorized_client"
         ? "SBHS didn't recognise Bellwise. Its Client ID or return address doesn't match the SBHS app registration."
         : res.error === "unreachable"
           ? "Couldn't reach SBHS sign-in. Try again in a moment."
@@ -108,9 +143,9 @@ async function refresh(): Promise<Tokens> {
     endSession();
     throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
   }
-  const res = await sbhsToken({ data: { grant: "refresh", clientId: clientId(), refreshToken: current.refreshToken } });
+  const res = await sbhsToken({ data: { grant: "refresh", refreshToken: current.refreshToken } });
   if (!res.ok) {
-    if (res.status >= 400 && res.status < 500) {
+    if (res.error !== "not_configured" && res.status >= 400 && res.status < 500) {
       endSession();
       throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
     }
