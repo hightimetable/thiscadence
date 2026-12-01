@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { JsonButtons } from "@/components/json-io";
@@ -13,10 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { pageHead } from "@/lib/head";
-import { useConnection, useProfile } from "@/lib/school-data";
-import { defaultRedirectUri, disconnect, sbhsSettingsStore, startLogin } from "@/lib/sbhs/auth";
-import { SBHS_APP_ID } from "@/lib/sbhs/config";
+import { useConnection, useProfile, useRefresh } from "@/lib/school-data";
+import { disconnect, lastSyncStore } from "@/lib/sbhs/auth";
 import { downloadJson, exportAll, importAll, prefsStore, resetAll } from "@/lib/store";
+import { syncedLabel } from "@/lib/time";
 import type { Prefs } from "@/lib/types";
 
 export const Route = createFileRoute("/settings")({
@@ -41,97 +41,52 @@ function SettingsPage() {
   const connection = useConnection();
   const connected = connection === "connected";
   const profile = useProfile();
-  const sbhs = sbhsSettingsStore.use();
-  const [callback, setCallback] = useState("");
-  useEffect(() => setCallback(defaultRedirectUri()), []);
+  const lastSync = lastSyncStore.use();
+  const sync = useRefresh();
   const patch = (p: Partial<Prefs>) => prefsStore.update((old) => ({ ...old, ...p }));
-  const configured = connection !== "unconfigured";
-  const customUri = sbhs.redirectUri.trim();
-  const uriValid = customUri === "" || /^https?:\/\/\S+$/.test(customUri);
-  const connect = () => {
-    startLogin().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Couldn't start the SBHS sign-in."));
+  const student = profile.data ? `${profile.data.givenName} ${profile.data.surname}`.trim() : "";
+  const refresh = () => {
+    sync.refresh().then(
+      (fresh) => (fresh ? toast.success("School data refreshed.") : toast.error("Couldn't refresh your school data. Try again in a moment.")),
+      () => toast.error("Couldn't refresh your school data. Try again in a moment."),
+    );
   };
-  const status = {
-    connected: ["Connected", "bg-success-soft text-success", "Your timetable, notices, calendar and award points come straight from SBHS to this browser and are not stored on any server."],
-    ended: ["Session ended", "bg-warning-soft text-warning", "SBHS ended your sign-in, or access was removed. Reconnect to see your real timetable again. Until then Synchron shows sample data."],
-    disconnected: ["Not connected", "bg-warning-soft text-warning", "Synchron is in demo mode and shows sample classes, notices and events."],
-    unconfigured: ["Not set up", "bg-secondary text-muted-foreground", "Add the Client ID of your SBHS app below to switch on signing in. Until then Synchron shows sample data."],
-  }[connection];
 
   return (
     <div>
       <PageHeader title="Settings" />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="SBHS account" action={<SourceBadge kind={connected ? "verified" : "demo"} />}>
-          <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${status[1]}`}>
-              <span className="size-1.5 rounded-full bg-current" />
-              {status[0]}
-            </span>
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">{status[2]}</p>
+        <Panel title="SBHS account" action={<SourceBadge kind="verified" />}>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2.5 text-sm">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd role="status">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 font-medium text-success">
+                <span className="size-1.5 rounded-full bg-current" />
+                {connected ? "Connected" : "Not connected"}
+              </span>
+            </dd>
+            <dt className="text-muted-foreground">Student</dt>
+            <dd className="truncate font-medium">{student || (profile.error ? "Name didn't load" : "…")}</dd>
+            <dt className="text-muted-foreground">Last successful sync</dt>
+            <dd>{lastSync ? syncedLabel(lastSync) : "Not yet"}</dd>
+          </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            {connected ? (
-              <>
-                <Button variant="outline" onClick={() => { disconnect(); toast.success("SBHS account disconnected."); }}>Disconnect</Button>
-                <Button variant="ghost" disabled={!uriValid} onClick={connect}>Reconnect</Button>
-              </>
-            ) : (
-              <Button disabled={!configured || !uriValid} onClick={connect}>
-                {connection === "ended" ? "Reconnect SBHS account" : "Connect SBHS account"}
-              </Button>
-            )}
+            <Button onClick={refresh} disabled={sync.busy}>
+              <RefreshCw className={sync.busy ? "animate-spin" : ""} />
+              Refresh data
+            </Button>
+            <Button variant="outline" onClick={() => { disconnect(); toast.success("SBHS account disconnected."); }}>Disconnect account</Button>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            You sign in on the official SBHS page. Synchron never sees your password, and access is read-only.
+            Your timetable, notices, calendar and award points come straight from SBHS to this browser and are not stored on any server. Disconnecting removes your sign-in from this browser.
           </p>
-
-          <div className="mt-5 space-y-4 border-t pt-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="sbhs-client-id">Client ID (App ID)</Label>
-              <Input
-                id="sbhs-client-id"
-                maxLength={200}
-                autoComplete="off"
-                spellCheck={false}
-                value={sbhs.clientId}
-                placeholder={SBHS_APP_ID || "From My SBHS Apps in the Student Portal"}
-                onChange={(e) => sbhsSettingsStore.update((v) => ({ ...v, clientId: e.target.value }))}
-              />
-              <p className="text-sm text-muted-foreground">
-                The public ID of your registered SBHS app. Never paste the App Secret, an access token or a refresh token here.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sbhs-redirect">Return address (redirect URI)</Label>
-              <Input
-                id="sbhs-redirect"
-                type="url"
-                maxLength={500}
-                autoComplete="off"
-                spellCheck={false}
-                value={sbhs.redirectUri}
-                placeholder={callback}
-                aria-invalid={!uriValid}
-                onChange={(e) => sbhsSettingsStore.update((v) => ({ ...v, redirectUri: e.target.value }))}
-              />
-              {!uriValid ? (
-                <p className="text-sm text-destructive">Enter a full web address starting with https://</p>
-              ) : (
-                <p className="break-all text-sm text-muted-foreground">
-                  Must match the address registered with SBHS exactly. Leave empty to use{" "}
-                  <span className="font-medium text-foreground">{callback}</span>
-                </p>
-              )}
-            </div>
-          </div>
         </Panel>
 
         <Panel title="Student profile">
           <div className="space-y-1.5">
             <Label htmlFor="display-name">Name to greet you with</Label>
             <Input id="display-name" maxLength={60} value={prefs.displayName} placeholder={profile.data?.givenName ?? "Your first name"} onChange={(e) => patch({ displayName: e.target.value })} />
-            <p className="text-sm text-muted-foreground">Leave empty to use the name from {connected ? "your SBHS account" : "the demo student"}.</p>
+            <p className="text-sm text-muted-foreground">Leave empty to use the name from your SBHS account.</p>
           </div>
           {connected && profile.data ? (
             <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">

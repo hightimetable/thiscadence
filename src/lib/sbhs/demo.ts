@@ -1,5 +1,5 @@
-// Demo mode: made-up sample content shown only while no SBHS account is connected.
-// It is always labelled as sample data in the interface.
+// Made-up sample content used only by tests; the app never shows it.
+// (The app shows school data only after a student logs in with SBHS.)
 import { addDays } from "../time";
 import type { Bell, CycleDay, Lesson, NoticeList, Profile, SchoolEvent } from "../types";
 

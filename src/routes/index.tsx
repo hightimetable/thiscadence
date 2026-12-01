@@ -8,9 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { buildCalItems, noticesForYear } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
 import { groupHomework } from "@/lib/homework";
-import { useConnection, useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
+import { useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
+import { lastSyncStore } from "@/lib/sbhs/auth";
 import { eventsStore, homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
-import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, useNow, weekdayName } from "@/lib/time";
+import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, syncedLabel, useNow, weekdayName } from "@/lib/time";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead("My Synchron", "Today's timetable, current lesson, homework, notices and school events in one place."),
@@ -30,8 +31,7 @@ function Dashboard() {
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
 
-  const connection = useConnection();
-  const connected = connection === "connected";
+  const lastSync = lastSyncStore.use();
   const prefs = prefsStore.use();
   const profile = useProfile();
   const day = useDay(date);
@@ -62,9 +62,7 @@ function Dashboard() {
         .filter((i) => i.date >= today && i.date <= addDays(today, 14))
         .slice(0, 5)
     : [];
-  const synced = connected && day.updatedAt
-    ? new Date(day.updatedAt).toLocaleTimeString("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "2-digit" })
-    : null;
+  const synced = lastSync ? syncedLabel(lastSync) : null;
 
   return (
     <div>
@@ -75,20 +73,10 @@ function Dashboard() {
             {name ? <>, <span className="marker italic">{name}</span></> : null}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {connected ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success">
-                <span className="size-1.5 rounded-full bg-current" />
-                {synced ? `Synced today at ${synced}` : "Syncing with SBHS…"}
-              </span>
-            ) : (
-              <>
-                <span className="inline-flex items-center gap-2 rounded-full bg-warning-soft px-3 py-1 text-sm font-medium text-warning">
-                  <span className="size-1.5 rounded-full bg-current" />
-                  {connection === "ended" ? "SBHS session ended · showing sample classes" : "Demo mode · sample classes, not your real timetable"}
-                </span>
-                <Link to="/settings" className="text-sm font-medium text-info underline-offset-4 hover:underline">{connection === "ended" ? "Reconnect SBHS" : "Connect SBHS"}</Link>
-              </>
-            )}
+            <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success">
+              <span className="size-1.5 rounded-full bg-current" />
+              {synced ? `Synced ${synced}` : "Syncing with SBHS…"}
+            </span>
           </div>
         </div>
         <Segmented
@@ -180,7 +168,7 @@ function Dashboard() {
             )}
           </Panel>
 
-          <Panel title="Notices" action={<SourceBadge kind={connected ? "verified" : "demo"} />}>
+          <Panel title="Notices" action={<SourceBadge kind="verified" />}>
             {notices.error ? (
               <p className="text-sm text-muted-foreground">Notices didn't load. <button type="button" className="text-info hover:underline" onClick={() => void notices.refetch()}>Try again</button></p>
             ) : !notices.data ? (

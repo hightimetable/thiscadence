@@ -1,9 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
+import { ImportProgress, LoginButton } from "@/components/session-gate";
 import { ErrorState } from "@/components/ui-bits";
-import { Skeleton } from "@/components/ui/skeleton";
 import { pageHead } from "@/lib/head";
 import { completeLogin } from "@/lib/sbhs/auth";
 
@@ -30,7 +29,6 @@ function Callback() {
     }
     completeLogin(code, state).then(
       () => {
-        toast.success("Your SBHS account is connected.");
         void navigate({ to: "/", replace: true });
       },
       (e: unknown) => setError(e instanceof Error ? e : new Error("Sign-in failed.")),
@@ -39,16 +37,13 @@ function Callback() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-md space-y-4 py-10 text-center">
-        <ErrorState error={error} />
-        <Link to="/settings" className="text-sm font-medium text-info hover:underline">Back to Settings</Link>
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+        <div className="w-full max-w-md space-y-4 text-center">
+          <ErrorState error={error} />
+          <LoginButton label="Try again with SBHS" />
+        </div>
+      </main>
     );
   }
-  return (
-    <div className="mx-auto max-w-md space-y-3 py-10" aria-busy="true">
-      <p className="text-center text-muted-foreground">Finishing your SBHS sign-in…</p>
-      <Skeleton className="h-24 rounded-2xl" />
-    </div>
-  );
+  return <ImportProgress step={0} />;
 }

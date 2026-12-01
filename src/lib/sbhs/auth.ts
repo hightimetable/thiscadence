@@ -1,7 +1,7 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
 // The student signs in on the official SBHS page; Synchron never sees their password.
 import { createStore } from "../store";
-import { SBHS, SBHS_APP_ID } from "./config";
+import { buildAuthorizeUrl, SBHS_APP_ID, SBHS_REDIRECT_URI } from "./config";
 import { sbhsToken } from "./token.functions";
 
 export interface Tokens {
@@ -23,27 +23,14 @@ function cleanTokens(raw: unknown): Tokens | null {
 /** Kept only in this browser, and never included in exports. */
 export const tokensStore = createStore<Tokens | null>("sbhs.tokens", null, cleanTokens, false);
 
-export interface SbhsSettings {
-  clientId: string;
-  redirectUri: string;
-}
-
-function cleanSettings(raw: unknown): SbhsSettings {
-  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const text = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 500) : "");
-  return { clientId: text(o["clientId"]), redirectUri: text(o["redirectUri"]) };
-}
-
-/** Connection settings typed into Settings. Empty values fall back to the built-in ones. */
-export const sbhsSettingsStore = createStore<SbhsSettings>("sbhs.settings", { clientId: "", redirectUri: "" }, cleanSettings, false);
+/** When school data last loaded successfully in this browser (a time, not school data). */
+export const lastSyncStore = createStore<number | null>("sbhs.lastSync", null, (raw) => (typeof raw === "number" ? raw : null), false);
 
 /** True after SBHS ended the session itself (expired or revoked), until the student reconnects or disconnects. */
 export const sessionEndedStore = createStore<boolean>("sbhs.ended", false, (raw) => raw === true, false);
 
 export class AuthError extends Error {}
 
-export const effectiveClientId = (settings: SbhsSettings) => settings.clientId.trim() || SBHS_APP_ID.trim();
-export const defaultRedirectUri = () => `${window.location.origin}/auth/callback`;
 
 const VERIFIER_KEY = "synchron.sbhs.verifier";
 const STATE_KEY = "synchron.sbhs.state";
@@ -56,30 +43,22 @@ function base64Url(bytes: Uint8Array): string {
 
 const randomString = (bytes: number) => base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 
-const clientId = () => effectiveClientId(sbhsSettingsStore.get());
+const clientId = () => SBHS_APP_ID.trim();
 
 /** Must match the address registered with SBHS exactly. */
-export const redirectUri = () => sbhsSettingsStore.get().redirectUri.trim() || defaultRedirectUri();
+export const redirectUri = () => SBHS_REDIRECT_URI.trim() || `${window.location.origin}/auth/callback`;
 
 /** Sends the student to the official SBHS sign-in and consent page. */
 export async function startLogin(): Promise<void> {
-  if (!clientId()) throw new AuthError("Add your SBHS Client ID in Settings first.");
+  if (!clientId()) throw new AuthError("Synchron isn't registered with SBHS yet, so sign-in can't start. Its SBHS Client ID still has to be added to the app.");
   const verifier = randomString(48);
   const state = randomString(16);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   sessionStorage.setItem(VERIFIER_KEY, verifier);
   sessionStorage.setItem(STATE_KEY, state);
-  const url = new URL(SBHS.authorize);
-  url.search = new URLSearchParams({
-    response_type: "code",
-    client_id: clientId(),
-    redirect_uri: redirectUri(),
-    scope: SBHS.scope,
-    state,
-    code_challenge: base64Url(new Uint8Array(digest)),
-    code_challenge_method: "S256",
-  }).toString();
-  window.location.assign(url.toString());
+  window.location.assign(
+    buildAuthorizeUrl({ clientId: clientId(), redirectUri: redirectUri(), state, challenge: base64Url(new Uint8Array(digest)) }),
+  );
 }
 
 /** Finishes sign-in after SBHS sends the student back. */
@@ -89,13 +68,13 @@ export async function completeLogin(code: string, state: string): Promise<void> 
   sessionStorage.removeItem(VERIFIER_KEY);
   sessionStorage.removeItem(STATE_KEY);
   if (!verifier || !expected || expected !== state) {
-    throw new AuthError("This sign-in link is no longer valid. Please connect again from Settings.");
+    throw new AuthError("This sign-in link is no longer valid. Please log in again.");
   }
   const res = await sbhsToken({ data: { grant: "code", clientId: clientId(), code, verifier, redirectUri: redirectUri() } });
   if (!res.ok) {
     throw new AuthError(
       res.error === "invalid_client" || res.error === "unauthorized_client"
-        ? "SBHS didn't recognise this app. Check the Client ID and return address in Settings against your SBHS app registration."
+        ? "SBHS didn't recognise Synchron. Its Client ID or return address doesn't match the SBHS app registration."
         : res.error === "unreachable"
           ? "Couldn't reach SBHS sign-in. Try again in a moment."
           : `SBHS didn't complete the sign-in (${res.error}).`,
@@ -112,6 +91,7 @@ export async function completeLogin(code: string, state: string): Promise<void> 
 export function disconnect() {
   tokensStore.set(null);
   sessionEndedStore.set(false);
+  lastSyncStore.set(null);
 }
 
 /** SBHS no longer accepts the saved sign-in (expired or revoked): forget it and say so. */
@@ -126,13 +106,13 @@ async function refresh(): Promise<Tokens> {
   const current = tokensStore.get();
   if (!current?.refreshToken) {
     endSession();
-    throw new AuthError("Your SBHS session has ended. Reconnect your account in Settings.");
+    throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
   }
   const res = await sbhsToken({ data: { grant: "refresh", clientId: clientId(), refreshToken: current.refreshToken } });
   if (!res.ok) {
     if (res.status >= 400 && res.status < 500) {
       endSession();
-      throw new AuthError("Your SBHS session has ended. Reconnect your account in Settings.");
+      throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
     }
     throw new Error("Couldn't reach SBHS sign-in. Try again in a moment.");
   }
@@ -149,7 +129,7 @@ async function refresh(): Promise<Tokens> {
 /** A valid access token, refreshed first when it is about to expire. */
 export async function getAccessToken(force = false): Promise<string> {
   const tokens = tokensStore.get();
-  if (!tokens) throw new AuthError("Connect your SBHS account in Settings.");
+  if (!tokens) throw new AuthError("Log in with SBHS to continue.");
   if (!force && tokens.expiresAt - Date.now() > 60_000) return tokens.accessToken;
   refreshing ??= refresh().finally(() => {
     refreshing = null;

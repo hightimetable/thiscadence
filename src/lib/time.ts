@@ -103,3 +103,19 @@ export function useToday(): string | null {
   const now = useNow(30_000);
   return now ? sydneyParts(now).date : null;
 }
+
+/** Every month ("2026-12") a date range touches, capped so one screen can't ask for years. */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  const end = to.slice(0, 7);
+  for (let m = from.slice(0, 7); m <= end && out.length < 18; m = addMonths(`${m}-01`, 1).slice(0, 7)) out.push(m);
+  return out;
+}
+
+/** "today at 2:52 pm", or "Mon 30 Nov at 2:52 pm" for an earlier day (Sydney time). */
+export function syncedLabel(timestamp: number, now: number = Date.now()): string {
+  const at = new Date(timestamp);
+  const time = new Intl.DateTimeFormat("en-AU", { timeZone: SCHOOL_TZ, hour: "numeric", minute: "2-digit" }).format(at);
+  const date = sydneyParts(at).date;
+  return date === sydneyParts(new Date(now)).date ? `today at ${time}` : `${shortDate(date)} at ${time}`;
+}

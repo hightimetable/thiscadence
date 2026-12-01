@@ -1,14 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell, BookOpen, CalendarDays, Clipboard, ExternalLink, Globe, Home, Link2, Mail, Medal, Menu, Moon, Newspaper,
-  Settings, Sun, type LucideIcon,
+  RefreshCw, Settings, Sun, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { groupHomework } from "@/lib/homework";
-import { useConnected, useConnection, useNotices, useProfile } from "@/lib/school-data";
+import { useNotices, useProfile, useRefresh } from "@/lib/school-data";
 import { homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
 import { dueLabel, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -40,9 +41,9 @@ const TITLES: Record<string, string> = {
 const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground";
 const activeClass = "bg-accent text-foreground hover:bg-accent";
 
-export function Logo() {
+export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className="size-9 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={cn("size-9 shrink-0", className)} aria-hidden="true">
       <circle cx="32" cy="32" r="32" className="fill-highlight/50" />
       <circle cx="32" cy="32" r="13" fill="none" className="stroke-foreground" strokeWidth="5" strokeDasharray="14 6.4" strokeLinecap="round" />
       <circle cx="32" cy="32" r="3.5" className="fill-foreground" />
@@ -53,7 +54,6 @@ export function Logo() {
 
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const connected = useConnected();
   const profile = useProfile();
   const prefs = prefsStore.use();
   const given = prefs.displayName || profile.data?.givenName || "";
@@ -97,7 +97,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <div className="min-w-0">
           <p className="truncate font-medium">{full || "Student"}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {connected ? (profile.data?.yearGroup ? `Year ${profile.data.yearGroup}` : "SBHS student") : "Demo student"}
+            {profile.data?.yearGroup ? `Year ${profile.data.yearGroup}` : "SBHS student"}
           </p>
         </div>
       </div>
@@ -154,12 +154,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const prefs = prefsStore.use();
-  const connection = useConnection();
-  const connected = connection === "connected";
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", prefs.theme === "dark");
-  }, [prefs.theme]);
+  const sync = useRefresh();
+  const refresh = () => {
+    sync.refresh().then(
+      (fresh) => (fresh ? toast.success("School data refreshed.") : toast.error("Couldn't refresh your school data. Try again in a moment.")),
+      () => toast.error("Couldn't refresh your school data. Try again in a moment."),
+    );
+  };
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -179,9 +180,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
           <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Synchron"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <span className={cn("size-2 rounded-full", connected ? "bg-success" : "bg-warning")} />
-            <span className="hidden sm:inline">{connected ? "Synced" : connection === "ended" ? "Reconnect SBHS" : "Demo mode"}</span>
+            <span className="size-2 rounded-full bg-success" />
+            <span className="hidden sm:inline">Synced</span>
           </Link>
+          <button
+            type="button"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-60"
+            aria-label="Refresh school data"
+            disabled={sync.busy}
+            onClick={refresh}
+          >
+            <RefreshCw className={cn("size-5", sync.busy && "animate-spin")} strokeWidth={1.75} />
+          </button>
           <Notifications />
           <button
             type="button"

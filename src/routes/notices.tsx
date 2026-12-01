@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { noticesForYear } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
-import { useConnected, useNotices, useProfile } from "@/lib/school-data";
+import { useNotices, useProfile } from "@/lib/school-data";
 import { readNoticesStore } from "@/lib/store";
 import { addDays, shortDate, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,6 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 function NoticesPage() {
   const today = useToday();
-  const connected = useConnected();
   const profile = useProfile();
   const [kind, setKind] = useState<Kind>("daily");
   const [picked, setPicked] = useState<string | null>(null);
@@ -59,7 +58,7 @@ function NoticesPage() {
         subtitle={shownDate ? `${what} for ${shortDate(shownDate)}` : `${what} from the school`}
         actions={
           <>
-            <SourceBadge kind={connected ? "verified" : "demo"} />
+            <SourceBadge kind="verified" />
             <Button asChild variant="outline" size="sm">
               <a href="https://student.sbhs.net.au/" target="_blank" rel="noreferrer">Student Portal <ExternalLink /></a>
             </Button>
@@ -117,7 +116,7 @@ function NoticesPage() {
         <EmptyState
           icon={Newspaper}
           title={kind === "daily" ? "No notices for this day" : "No barcode news for this day"}
-          text={everything.length > all.length ? `There are ${everything.length} for other year groups. Switch off "Only Year ${year}" to see them.` : connected ? "When the school posts some, they'll appear here." : "Demo mode has no sample content here. Connect your SBHS account to see the real thing."}
+          text={everything.length > all.length ? `There are ${everything.length} for other year groups. Switch off "Only Year ${year}" to see them.` : "When the school posts some, they'll appear here."}
         />
       ) : list.length === 0 ? (
         <EmptyState icon={Search} title="Nothing matches" text="Try a different search or filter." />

@@ -59,12 +59,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 }
 
 const BADGES = {
-  demo: ["Sample data", "bg-warning-soft text-warning"],
   verified: ["From SBHS", "bg-success-soft text-success"],
   manual: ["Entered by you", "bg-secondary text-muted-foreground"],
 } as const;
 
-/** Says where a piece of information comes from, so sample data is never mistaken for school data. */
+/** Says where a piece of information comes from: the school, or the student. */
 export function SourceBadge({ kind, className }: { kind: keyof typeof BADGES; className?: string }) {
   const [label, tone] = BADGES[kind];
   return (

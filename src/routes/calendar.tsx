@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { buildCalItems, CATEGORY_COLORS, KIND_COLORS, type CalItem } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
-import { useConnected, useSchoolEvents } from "@/lib/school-data";
+import { useSchoolEvents } from "@/lib/school-data";
 import {
   cleanEvents, cleanVisibility, downloadJson, eventsStore, exportCalendar, homeworkStore, importInto, prefsStore,
   remove, uid, upsert,
@@ -88,7 +88,6 @@ function CalendarPage() {
   const anchor = anchorPick ?? today;
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  const connected = useConnected();
   const prefs = prefsStore.use();
   const vis = prefs.calendarVisibility;
   const personal = eventsStore.use();
@@ -195,7 +194,7 @@ function CalendarPage() {
             {label}
           </label>
         ))}
-        {vis.school ? <SourceBadge kind={connected ? "verified" : "demo"} /> : null}
+        {vis.school ? <SourceBadge kind="verified" /> : null}
       </div>
       {school.error && vis.school ? (
         <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-2 text-sm">

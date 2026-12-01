@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { ManualList } from "@/components/manual-list";
 import { ErrorState, PageHeader, Panel, SourceBadge } from "@/components/ui-bits";
@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pageHead } from "@/lib/head";
-import { useConnected, useParticipation } from "@/lib/school-data";
+import { useParticipation } from "@/lib/school-data";
 import { awardsStore } from "@/lib/store";
 import type { AwardsData, ManualItem } from "@/lib/types";
 
@@ -18,7 +18,6 @@ export const Route = createFileRoute("/awards")({
 const points = (item: ManualItem) => Number(item["points"]) || 0;
 
 function AwardsPage() {
-  const connected = useConnected();
   const participation = useParticipation();
   const awards = awardsStore.use();
   const set = (key: keyof Omit<AwardsData, "target">) => (items: ManualItem[]) => awardsStore.update((a) => ({ ...a, [key]: items }));
@@ -41,7 +40,7 @@ function AwardsPage() {
 
   return (
     <div>
-      <PageHeader title="Awards" subtitle="Points come from SBHS when connected. Anything you type in is marked as entered by you." />
+      <PageHeader title="Awards" subtitle="Points come from SBHS. Anything you type in is marked as entered by you." />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Current progress">
@@ -53,7 +52,7 @@ function AwardsPage() {
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-xl bg-muted/60 p-3">
               <dt className="flex flex-wrap items-center gap-2 text-muted-foreground">Verified <SourceBadge kind="verified" /></dt>
-              <dd className="mt-1 text-xl font-medium tabular-nums">{connected ? (participation.data ? verified : "…") : "—"}</dd>
+              <dd className="mt-1 text-xl font-medium tabular-nums">{participation.data ? verified : "…"}</dd>
             </div>
             <div className="rounded-xl bg-muted/60 p-3">
               <dt className="flex flex-wrap items-center gap-2 text-muted-foreground">Manual <SourceBadge kind="manual" /></dt>
@@ -73,11 +72,7 @@ function AwardsPage() {
         </Panel>
 
         <Panel title={latest ? `Verified activities · ${latest}` : "Verified activities"} action={<SourceBadge kind="verified" />}>
-          {!connected ? (
-            <p className="text-sm text-muted-foreground">
-              Award scheme points only come from the school. <Link to="/settings" className="font-medium text-info hover:underline">Connect your SBHS account</Link> to see them. No sample points are shown here.
-            </p>
-          ) : participation.error ? (
+          {participation.error ? (
             <ErrorState error={participation.error} onRetry={() => void participation.refetch()} />
           ) : !participation.data ? (
             <Skeleton className="h-32" />

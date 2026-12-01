@@ -38,10 +38,10 @@ export async function sbhsGet(path: string, params: Record<string, string> = {},
     if (res.status === 401 && auth) {
       // Still refused with a fresh token: access was revoked on the SBHS side.
       endSession();
-      throw new SbhsError("SBHS no longer lets Synchron read your data. Reconnect your account in Settings.", 401);
+      throw new SbhsError("SBHS no longer lets Synchron read your data. Reconnect SBHS to continue.", 401);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new SbhsError("SBHS didn't allow access to this. Try reconnecting your account in Settings.", res.status);
+      throw new SbhsError("SBHS didn't allow access to this. Try disconnecting in Settings and logging in again.", res.status);
     }
     if ((res.status >= 500 || res.status === 429) && attempt < 2) {
       await wait(500 * 2 ** attempt);
