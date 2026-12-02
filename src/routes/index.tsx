@@ -77,7 +77,7 @@ function Dashboard() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl 2xl:text-6xl">
+          <h1 className="font-display text-3xl leading-tight tracking-tight sm:text-[2.5rem] 2xl:text-5xl">
             {greeting}
             {name ? <>, <span className="italic text-info/80">{name}</span></> : null}
           </h1>
