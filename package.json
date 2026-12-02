@@ -2,6 +2,7 @@
   "name": "cadence",
   "version": "0.1.0",
   "description": "Cadence — an independent, open-source student dashboard for Sydney Boys High School.",
+  "license": "MIT",
   "private": true,
   "sideEffects": false,
   "type": "module",

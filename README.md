@@ -87,3 +87,7 @@ Architecture rules for contributors are recorded in [`AGENTS.md`](AGENTS.md). Th
 ## Contributing
 
 Issues and pull requests are welcome. Please run `bun run test` and `bun run lint` before opening a pull request, and never include real student data in code, tests, screenshots or issues.
+
+## Licence
+
+Cadence is released under the [MIT License](LICENSE).
