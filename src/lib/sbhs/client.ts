@@ -1,6 +1,7 @@
 // SBHS Student Portal API service: read-only GET requests, straight from the browser.
 import { endSession, getAccessToken } from "./auth";
 import { SBHS } from "./config";
+import { isDemo } from "../store";
 
 export class SbhsError extends Error {
   status: number;
@@ -13,6 +14,8 @@ export class SbhsError extends Error {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function sbhsGet(path: string, params: Record<string, string> = {}, auth = false): Promise<unknown> {
+  // The demo preview shows made-up data only and never asks SBHS for anything.
+  if (isDemo()) throw new SbhsError("The demo preview doesn't load data from SBHS.", 0);
   const url = new URL(path, SBHS.api);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 

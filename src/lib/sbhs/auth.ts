@@ -1,6 +1,6 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
 // The student signs in on the official SBHS page; Bellwise never sees their password.
-import { createStore } from "../store";
+import { createStore, setDemo } from "../store";
 import { useEffect, useState } from "react";
 
 import { buildAuthorizeUrl, type SbhsConfig } from "./config";
@@ -115,12 +115,25 @@ export async function completeLogin(code: string, state: string): Promise<void> 
           : `SBHS didn't complete the sign-in (${res.error}).`,
     );
   }
+  setDemo(false); // a real sign-in always replaces the demo preview
   sessionEndedStore.set(false);
   tokensStore.set({
     accessToken: res.accessToken,
     refreshToken: res.refreshToken,
     expiresAt: Date.now() + res.expiresIn * 1000,
   });
+}
+
+/** Opens the demo preview: made-up data only, no sign-in, and nothing asked of SBHS. */
+export function enterDemo() {
+  if (tokensStore.get() !== null) return; // a signed-in student sees their own data, never the demo
+  setDemo(true);
+}
+
+/** Leaves the demo preview and throws its data away. */
+export function exitDemo() {
+  setDemo(false);
+  lastSyncStore.set(null);
 }
 
 export function disconnect() {

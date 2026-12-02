@@ -1,4 +1,5 @@
-// School data for the screens, live from SBHS once the student has logged in.
+// School data for the screens, live from SBHS once the student has logged in
+// (or made-up data while the demo preview is on).
 // Responses stay in this browser's memory and are never sent to or kept on a server.
 import { useQueries, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +11,11 @@ import {
 } from "./sbhs/adapters";
 import { lastSyncStore, sessionEndedStore, tokensStore } from "./sbhs/auth";
 import { sbhsGet } from "./sbhs/client";
+import {
+  DEMO_BELLS, DEMO_PROFILE, DEMO_TERMS, demoBarcodeNotices, demoCycle, demoDay, demoEvents, demoLessons, demoNotices,
+  demoParticipation,
+} from "./sbhs/demo";
+import { isDemo, useDemo } from "./store";
 import { addDays, addMonths, monthsBetween, shortDate, sydneyParts } from "./time";
 import { buildRows } from "./timetable";
 import type { NoticeList, SchoolEvent } from "./types";
@@ -17,70 +23,79 @@ import type { NoticeList, SchoolEvent } from "./types";
 const HOUR = 3_600_000;
 const common = { retry: false, refetchOnWindowFocus: false } as const;
 
+/** Demo answers are cached apart from SBHS answers, so one can never be shown as the other. */
+const source = () => (isDemo() ? "demo" : "sbhs");
+const sydneyToday = () => sydneyParts(new Date()).date;
+
+/** Answers from made-up data in the demo preview, and from SBHS otherwise. */
+function from<T>(live: () => Promise<T>, demo: () => T): () => Promise<T> {
+  return async () => (isDemo() ? demo() : live());
+}
+
 /** One definition per SBHS endpoint, shared by the screens and the import after login. */
 const queries = {
   /** Term dates and non-teaching days for the current year. */
   terms: () => ({
-    queryKey: ["sbhs", "terms"] as const,
+    queryKey: [source(), "terms"] as const,
     staleTime: 12 * HOUR,
-    queryFn: async () => adaptTerms(await sbhsGet("calendar/terms.json")),
+    queryFn: from(async () => adaptTerms(await sbhsGet("calendar/terms.json")), () => DEMO_TERMS),
   }),
   days: (date: string) => ({
-    queryKey: ["sbhs", "days", date] as const,
+    queryKey: [source(), "days", date] as const,
     staleTime: HOUR,
-    queryFn: async () => adaptDays(await sbhsGet("calendar/days.json", { from: date, to: date })),
+    queryFn: from(async () => adaptDays(await sbhsGet("calendar/days.json", { from: date, to: date })), () => ({ [date]: demoDay(date) })),
   }),
   bells: (date: string) => ({
-    queryKey: ["sbhs", "bells", date] as const,
+    queryKey: [source(), "bells", date] as const,
     staleTime: HOUR,
-    queryFn: async () => adaptBells(await sbhsGet("timetable/bells.json", { date })),
+    queryFn: from(async () => adaptBells(await sbhsGet("timetable/bells.json", { date })), () => DEMO_BELLS),
   }),
   lessons: (date: string) => ({
-    queryKey: ["sbhs", "lessons", date] as const,
+    queryKey: [source(), "lessons", date] as const,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: from(async () => {
       const day = adaptDayTimetable(await sbhsGet("timetable/daytimetable.json", { date }, true));
       // SBHS can answer with a different day than the one asked for; never show it under the wrong date.
       if (day.date && day.date !== date) {
         throw new Error(`SBHS sent the timetable for ${shortDate(day.date)} instead of ${shortDate(date)}.`);
       }
       return day.lessons;
-    },
+    }, () => demoLessons(demoDay(date).dayNumber)),
   }),
   cycle: () => ({
-    queryKey: ["sbhs", "cycle"] as const,
+    queryKey: [source(), "cycle"] as const,
     staleTime: HOUR,
-    queryFn: async () => adaptCycle(await sbhsGet("timetable/timetable.json", {}, true)),
+    queryFn: from(async () => adaptCycle(await sbhsGet("timetable/timetable.json", {}, true)), demoCycle),
   }),
   /** `date` asks for a particular day; null lets SBHS pick the current one. */
   notices: (kind: "daily" | "barcode", today: string, date: string | null) => ({
-    queryKey: ["sbhs", "notices", kind, date ?? today] as const,
+    queryKey: [source(), "notices", kind, date ?? today] as const,
     staleTime: 10 * 60_000,
-    queryFn: async (): Promise<NoticeList> => {
+    queryFn: from(async (): Promise<NoticeList> => {
       const params: Record<string, string> = date ? { date } : {};
       return kind === "daily"
         ? adaptNotices(await sbhsGet("dailynews/list.json", params, true))
         : adaptNotices(await sbhsGet("barcodenews/list.json", params, true), "barcode-");
-    },
+    }, () => (kind === "daily" ? demoNotices(date ?? today) : demoBarcodeNotices(date ?? today))),
   }),
   /** School diary events for one month ("2026-12"), so every screen shares the same requests. */
   events: (month: string) => ({
-    queryKey: ["sbhs", "events", month] as const,
+    queryKey: [source(), "events", month] as const,
     staleTime: 10 * 60_000,
-    queryFn: async (): Promise<SchoolEvent[]> => {
-      const from = `${month}-01`;
-      return adaptEvents(await sbhsGet("diarycalendar/events.json", { from, to: addDays(addMonths(from, 1), -1) }, true));
-    },
+    queryFn: from(async (): Promise<SchoolEvent[]> => {
+      const start = `${month}-01`;
+      return adaptEvents(await sbhsGet("diarycalendar/events.json", { from: start, to: addDays(addMonths(start, 1), -1) }, true));
+    }, () => demoEvents(sydneyToday()).filter((e) => e.date.startsWith(month))),
   }),
   profile: () => ({
-    queryKey: ["sbhs", "profile"] as const,
+    queryKey: [source(), "profile"] as const,
     staleTime: HOUR,
-    queryFn: async () => adaptProfile(await sbhsGet("details/userinfo.json", {}, true)),
+    queryFn: from(async () => adaptProfile(await sbhsGet("details/userinfo.json", {}, true)), () => DEMO_PROFILE),
   }),
   participation: () => ({
-    queryKey: ["sbhs", "participation"] as const,
+    queryKey: [source(), "participation"] as const,
     staleTime: HOUR,
-    queryFn: async () => adaptParticipation(await sbhsGet("details/participation.json", {}, true)),
+    queryFn: from(async () => adaptParticipation(await sbhsGet("details/participation.json", {}, true)), () => demoParticipation(sydneyToday().slice(0, 4))),
   }),
 };
 
@@ -92,11 +107,11 @@ function useMounted(): boolean {
 
 /**
  * A query whose result only appears after this component has mounted, and that only
- * runs while an SBHS account is connected.
+ * runs while an SBHS account is connected or the demo preview is on.
  */
 function useClientQuery<T>(options: { queryKey: readonly unknown[]; queryFn: () => Promise<T>; enabled?: boolean; staleTime: number }) {
   const mounted = useMounted();
-  const connected = useConnected();
+  const connected = useActive();
   const query = useQuery({ ...common, ...options, enabled: connected && (options.enabled ?? true) });
   return {
     data: mounted ? query.data : undefined,
@@ -111,13 +126,25 @@ export function useConnected(): boolean {
   return tokensStore.use() !== null;
 }
 
-/** connected: signed in. ended: SBHS expired or revoked the sign-in. disconnected: not signed in. */
-export type ConnectionState = "connected" | "ended" | "disconnected";
+/** True when there is school data to show: a signed-in student's, or the demo preview's. */
+function useActive(): boolean {
+  const connected = useConnected();
+  const demo = useDemo();
+  return connected || demo;
+}
+
+/**
+ * connected: signed in. demo: the demo preview, with made-up data and no sign-in.
+ * ended: SBHS expired or revoked the sign-in. disconnected: not signed in.
+ */
+export type ConnectionState = "connected" | "demo" | "ended" | "disconnected";
 
 export function useConnection(): ConnectionState {
   const connected = useConnected();
+  const demo = useDemo();
   const ended = sessionEndedStore.use();
-  if (connected) return "connected";
+  if (connected) return "connected"; // a real sign-in always wins over the demo preview
+  if (demo) return "demo";
   return ended ? "ended" : "disconnected";
 }
 
@@ -172,7 +199,7 @@ export function useNotices(today: string | null, options: { kind?: "daily" | "ba
 /** School diary events plus term dates for a range. Loads whichever months the range touches. */
 export function useSchoolEvents(from: string | null, to: string | null) {
   const mounted = useMounted();
-  const connected = useConnected();
+  const connected = useActive();
   const terms = useTerms();
   const months = useMemo(() => (from && to ? monthsBetween(from, to) : []), [from, to]);
   const results = useQueries({ queries: months.map((month) => ({ ...common, ...queries.events(month), enabled: connected })) });
@@ -253,18 +280,19 @@ export async function importSchoolData(client: QueryClient, onStep: (step: numbe
   markSynced(client);
 }
 
-/** Runs the import whenever an account becomes connected, and forgets school data when it stops being. */
-export function useInitialImport(connected: boolean) {
+/**
+ * Runs the import whenever an account becomes connected or the demo preview opens, and
+ * forgets everything loaded before, so school data and demo data never mix.
+ */
+export function useInitialImport(mode: "sbhs" | "demo" | null) {
   const client = useQueryClient();
   const [state, setState] = useState<{ step: number; done: boolean; error: Error | null }>({ step: 0, done: false, error: null });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setState({ step: 0, done: false, error: null });
-    if (!connected) {
-      client.clear();
-      return;
-    }
+    client.clear();
+    if (mode === null) return;
     let cancelled = false;
     importSchoolData(client, (step) => {
       if (!cancelled) setState((s) => ({ ...s, step }));
@@ -279,7 +307,7 @@ export function useInitialImport(connected: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [connected, attempt, client]);
+  }, [mode, attempt, client]);
 
   return { ...state, retry: () => setAttempt((a) => a + 1) };
 }

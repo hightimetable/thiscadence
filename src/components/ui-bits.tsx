@@ -2,6 +2,7 @@ import { AlertTriangle, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useDemo } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -65,7 +66,9 @@ const BADGES = {
 
 /** Says where a piece of information comes from: the school, or the student. */
 export function SourceBadge({ kind, className }: { kind: keyof typeof BADGES; className?: string }) {
-  const [label, tone] = BADGES[kind];
+  const demo = useDemo();
+  // In the demo preview nothing comes from SBHS, so the badge must not say it does.
+  const [label, tone] = demo && kind === "verified" ? (["Demo data", "bg-warning-soft text-warning"] as const) : BADGES[kind];
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", tone, className)}>
       <span className="size-1.5 rounded-full bg-current" />

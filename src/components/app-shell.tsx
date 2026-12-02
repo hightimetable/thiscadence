@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Bell, BookOpen, CalendarDays, Clipboard, ExternalLink, Globe, Home, Link2, Mail, Medal, Menu, Moon, Newspaper,
   RefreshCw, Settings, Sun, type LucideIcon,
@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { groupHomework } from "@/lib/homework";
 import { useNotices, useProfile, useRefresh } from "@/lib/school-data";
+import { exitDemo } from "@/lib/sbhs/auth";
 import { homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
 import { dueLabel, useToday } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -149,7 +150,30 @@ function Notifications() {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+/** Shown on every page of the demo preview, with the way back to the login page. */
+function DemoBanner() {
+  const navigate = useNavigate();
+  return (
+    <div role="region" aria-label="Demo preview" className="sticky top-0 z-30 flex h-10 items-center justify-center gap-3 bg-warning-soft px-3 text-sm text-warning">
+      <p className="min-w-0 truncate">
+        <strong className="font-semibold tracking-wide">DEMO — fictional data</strong>
+        <span className="hidden md:inline"> · Nothing here comes from SBHS or a real student.</span>
+      </p>
+      <button
+        type="button"
+        className="shrink-0 rounded-full border border-current px-3 py-0.5 font-medium hover:bg-warning hover:text-warning-soft"
+        onClick={() => {
+          exitDemo();
+          void navigate({ to: "/" });
+        }}
+      >
+        Exit demo
+      </button>
+    </div>
+  );
+}
+
+export function AppShell({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const prefs = prefsStore.use();
@@ -162,12 +186,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block xl:w-72">
+    <>
+    {demo ? <DemoBanner /> : null}
+    <div className={cn("flex bg-background", demo ? "min-h-[calc(100vh-2.5rem)]" : "min-h-screen")}>
+      <aside className={cn("sticky hidden w-64 shrink-0 lg:block xl:w-72", demo ? "top-10 h-[calc(100vh-2.5rem)]" : "top-0 h-screen")}>
         <SidebarBody />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col bg-surface lg:my-3 lg:mr-3 lg:rounded-3xl lg:border">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-surface/90 px-4 backdrop-blur-sm sm:px-8 lg:rounded-t-3xl">
+        <header className={cn("sticky z-20 flex h-16 items-center gap-3 border-b bg-surface/90 px-4 backdrop-blur-sm sm:px-8 lg:rounded-t-3xl", demo ? "top-10" : "top-0")}>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="rounded-lg p-2 hover:bg-accent/60 lg:hidden" aria-label="Open menu">
               <Menu className="size-5" />
@@ -179,8 +205,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Sheet>
           <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Bellwise"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-            <span className="size-2 rounded-full bg-success" />
-            <span className="hidden sm:inline">Synced</span>
+            <span className={cn("size-2 rounded-full", demo ? "bg-warning" : "bg-success")} />
+            <span className="hidden sm:inline">{demo ? "Demo" : "Synced"}</span>
           </Link>
           <button
             type="button"
@@ -204,5 +230,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 lg:px-12">{children}</main>
       </div>
     </div>
+    </>
   );
 }

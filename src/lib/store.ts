@@ -2,6 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { demoHomework, demoPersonalEvents } from "./sbhs/demo";
+import { sydneyParts } from "./time";
 import type {
   AwardsData, CalendarVisibility, ClipboardData, Homework, ManualItem, PersonalEvent, Prefs,
 } from "./types";
@@ -19,18 +21,77 @@ export interface Store<T> {
 
 const dataStores: Array<{ reset(): void }> = [];
 
-export function createStore<T>(key: string, initial: T, clean: (raw: unknown) => T, userData = true): Store<T> {
+// ---- Demo preview ----
+// While the demo preview is on, everything the visitor creates is kept apart from real
+// data: under its own keys, in this tab only, and thrown away when the preview ends.
+const DEMO_PREFIX = `${PREFIX}demo.`;
+const DEMO_FLAG = `${DEMO_PREFIX}on`;
+let demo: boolean | null = null;
+const demoListeners = new Set<() => void>();
+const forgetCached: Array<() => void> = [];
+
+export function isDemo(): boolean {
+  if (typeof window === "undefined") return false;
+  if (demo === null) {
+    try {
+      demo = window.sessionStorage.getItem(DEMO_FLAG) === "1";
+    } catch {
+      demo = false;
+    }
+  }
+  return demo;
+}
+
+/** Turns the demo preview on or off. Either way it starts from a clean set of demo data. */
+export function setDemo(on: boolean) {
+  try {
+    const s = window.sessionStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(DEMO_PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => s.removeItem(k));
+    if (on) s.setItem(DEMO_FLAG, "1");
+  } catch {
+    // Storage unavailable: the preview still works for this visit.
+  }
+  demo = on;
+  forgetCached.forEach((f) => f());
+  demoListeners.forEach((l) => l());
+}
+
+function subscribeDemo(listener: () => void) {
+  demoListeners.add(listener);
+  return () => {
+    demoListeners.delete(listener);
+  };
+}
+
+/** True while the demo preview is on; false until the page is running in the browser. */
+export const useDemo = (): boolean => useSyncExternalStore(subscribeDemo, isDemo, () => false);
+
+/** `demoSeed` is what a store of student-created data starts with in the demo preview. */
+export function createStore<T>(key: string, initial: T, clean: (raw: unknown) => T, userData = true, demoSeed?: () => T): Store<T> {
   const listeners = new Set<() => void>();
   let cache: { value: T } | null = null;
+
+  // Student-created data switches to its own demo copy; sign-in state never does.
+  const place = () => {
+    const inDemo = userData && isDemo();
+    return { inDemo, storage: inDemo ? window.sessionStorage : window.localStorage, name: (inDemo ? DEMO_PREFIX : PREFIX) + key };
+  };
 
   const read = (): T => {
     if (cache) return cache.value;
     let value = initial;
     try {
-      const raw = window.localStorage.getItem(PREFIX + key);
+      const { inDemo, storage, name } = place();
+      if (inDemo && demoSeed) value = demoSeed();
+      const raw = storage.getItem(name);
       if (raw !== null) value = clean(JSON.parse(raw));
     } catch {
-      value = initial;
+      // Unreadable: keep the starting value.
     }
     cache = { value };
     return value;
@@ -39,7 +100,8 @@ export function createStore<T>(key: string, initial: T, clean: (raw: unknown) =>
   const set = (value: T) => {
     cache = { value };
     try {
-      window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      const { storage, name } = place();
+      storage.setItem(name, JSON.stringify(value));
     } catch {
       // Storage full or unavailable: the value still holds for this visit.
     }
@@ -66,7 +128,8 @@ export function createStore<T>(key: string, initial: T, clean: (raw: unknown) =>
     reset: () => {
       cache = { value: initial };
       try {
-        window.localStorage.removeItem(PREFIX + key);
+        const { storage, name } = place();
+        storage.removeItem(name);
       } catch {
         // nothing to remove
       }
@@ -74,7 +137,13 @@ export function createStore<T>(key: string, initial: T, clean: (raw: unknown) =>
     },
     use: () => useSyncExternalStore(subscribe, read, () => initial),
   };
-  if (userData) dataStores.push(store);
+  if (userData) {
+    dataStores.push(store);
+    forgetCached.push(() => {
+      cache = null;
+      emit();
+    });
+  }
   return store;
 }
 
@@ -216,8 +285,8 @@ export const DEFAULT_LINKS: ManualItem[] = [
   { id: "school-website", label: "School website", url: "https://www.sydneyboyshigh.com/" },
 ];
 
-export const homeworkStore = createStore<Homework[]>("homework", [], cleanHomework);
-export const eventsStore = createStore<PersonalEvent[]>("events", [], cleanEvents);
+export const homeworkStore = createStore<Homework[]>("homework", [], cleanHomework, true, () => demoHomework(sydneyParts(new Date()).date));
+export const eventsStore = createStore<PersonalEvent[]>("events", [], cleanEvents, true, () => demoPersonalEvents(sydneyParts(new Date()).date));
 export const prefsStore = createStore<Prefs>("prefs", DEFAULT_PREFS, cleanPrefs);
 export const awardsStore = createStore<AwardsData>("awards", cleanAwards(null), cleanAwards);
 export const clipboardStore = createStore<ClipboardData>("clipboard", cleanClipboard(null), cleanClipboard);

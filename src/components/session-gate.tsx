@@ -7,8 +7,8 @@ import { AppShell, Logo } from "@/components/app-shell";
 import { ErrorState } from "@/components/ui-bits";
 import { Button } from "@/components/ui/button";
 import { IMPORT_STEPS, useAutoRefresh, useConnection, useInitialImport } from "@/lib/school-data";
-import { disconnect, NOT_CONFIGURED, startLogin, useSbhsConfigured } from "@/lib/sbhs/auth";
-import { prefsStore } from "@/lib/store";
+import { disconnect, enterDemo, exitDemo, NOT_CONFIGURED, startLogin, useSbhsConfigured } from "@/lib/sbhs/auth";
+import { isDemo, prefsStore, setDemo } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 function Frame({ children, busy }: { children?: ReactNode; busy?: boolean }) {
@@ -78,6 +78,14 @@ function LoginScreen({ ended }: { ended: boolean }) {
         </div>
       )}
       <LoginButton label={ended ? "Reconnect SBHS" : "Log in with SBHS"} className="mt-8" disabled={config === "loading" || config === "missing"} />
+      {/* A look around with made-up data: no sign-in, and nothing is asked of SBHS. */}
+      <button
+        type="button"
+        className="mt-4 rounded-md px-2 py-1 text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        onClick={enterDemo}
+      >
+        Preview dashboard (demo data)
+      </button>
       <p className="mt-5 text-sm text-muted-foreground">
         You sign in on the official SBHS page. Bellwise never sees your password, only reads your data, and keeps it in this browser.
       </p>
@@ -118,23 +126,29 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   const connection = useConnection();
   const connected = connection === "connected";
-  const initial = useInitialImport(connected);
+  const demo = connection === "demo";
+  const initial = useInitialImport(connected ? "sbhs" : demo ? "demo" : null);
   useAutoRefresh(connected && initial.done);
+  useEffect(() => {
+    // A signed-in student never sees the demo preview or its data.
+    if (connected && isDemo()) setDemo(false);
+  }, [connected]);
 
   // The sign-in itself is only known in the browser, so the server sends a neutral page.
   if (!mounted) return <Frame busy />;
   if (pathname === "/auth/callback") return <>{children}</>;
-  if (!connected) return <LoginScreen ended={connection === "ended"} />;
+  if (!connected && !demo) return <LoginScreen ended={connection === "ended"} />;
   if (initial.error) {
     return (
       <Frame>
         <div className="mt-6">
           <ErrorState error={initial.error} onRetry={initial.retry} />
         </div>
-        <Button variant="ghost" size="sm" className="mt-4" onClick={disconnect}>Log out</Button>
+        <Button variant="ghost" size="sm" className="mt-4" onClick={demo ? exitDemo : disconnect}>{demo ? "Exit demo" : "Log out"}</Button>
       </Frame>
     );
   }
-  if (!initial.done) return <ImportProgress step={initial.step} />;
-  return <AppShell>{children}</AppShell>;
+  // The demo has nothing to fetch, so it never shows the "Connecting to SBHS" steps.
+  if (!initial.done) return demo ? <Frame busy /> : <ImportProgress step={initial.step} />;
+  return <AppShell demo={demo}>{children}</AppShell>;
 }
