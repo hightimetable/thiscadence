@@ -17,12 +17,15 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, icon: Icon, action, children, className }: { title?: string; icon?: LucideIcon; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("panel p-4 2xl:p-5", className)}>
       {title ? (
         <div className="mb-2.5 flex items-center justify-between gap-3">
-          <h2 className="text-[0.95rem] font-semibold">{title}</h2>
+          <h2 className="flex min-w-0 items-center gap-2.5 text-[0.95rem] font-semibold">
+            {Icon ? <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} /> : null}
+            <span className="truncate">{title}</span>
+          </h2>
           {action}
         </div>
       ) : null}
@@ -84,7 +87,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-xl bg-accent/70 p-1">
+    <div role="group" aria-label={label} className="inline-flex rounded-full bg-accent/70 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -92,7 +95,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-lg px-3.5 py-1 text-sm font-medium transition-colors",
+            "rounded-full px-4 py-1 text-sm font-medium transition-colors",
             o.value === value ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >

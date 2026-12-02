@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  Bell, BookOpen, CalendarDays, Clipboard, ExternalLink, Globe, Home, Link2, Mail, Medal, Menu, Moon, Newspaper,
+  Bell, BookOpen, CalendarDays, Clipboard, ExternalLink, Globe, Home, Info, Link2, Mail, Medal, Menu, Moon, Newspaper,
   RefreshCw, Settings, Sun, type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -40,14 +40,13 @@ const TITLES: Record<string, string> = {
 };
 
 const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium 2xl:py-2.5 2xl:text-[0.95rem] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground";
-const activeClass = "bg-accent text-foreground hover:bg-accent";
+const activeClass = "bg-highlight/35 text-foreground hover:bg-highlight/35";
 
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-9 shrink-0", className)} aria-hidden="true">
-      <rect width="64" height="64" rx="18" className="fill-highlight/50" />
-      <path d="M32 13c-8 0-13 6-13 14v8l-4 7h34l-4-7v-8c0-8-5-14-13-14z" fill="none" className="stroke-foreground" strokeWidth="5" strokeLinejoin="round" />
-      <circle cx="32" cy="51" r="4.5" className="fill-info" />
+      <path d="M6 27c6.5-9 13-9 19.5 0s13 9 19.5 0 6.5-5 13-3" fill="none" className="stroke-info/70" strokeWidth="5" strokeLinecap="round" />
+      <path d="M6 41c6.5-9 13-9 19.5 0s13 9 19.5 0 6.5-5 13-3" fill="none" className="stroke-highlight" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -154,14 +153,15 @@ function Notifications() {
 function DemoBanner() {
   const navigate = useNavigate();
   return (
-    <div role="region" aria-label="Demo preview" className="sticky top-0 z-30 flex h-10 items-center justify-center gap-3 bg-warning-soft px-3 text-sm text-warning">
+    <div role="region" aria-label="Demo preview" className="sticky top-0 z-30 flex h-10 items-center justify-center gap-3 bg-accent px-3 text-sm text-foreground">
+      <Info className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 truncate">
         <strong className="font-semibold tracking-wide">DEMO — fictional data</strong>
         <span className="hidden md:inline"> · Nothing here comes from SBHS or a real student.</span>
       </p>
       <button
         type="button"
-        className="shrink-0 rounded-full border border-current px-3 py-0.5 font-medium hover:bg-warning hover:text-warning-soft"
+        className="shrink-0 rounded-full border border-foreground/30 bg-card px-3 py-0.5 font-medium hover:bg-secondary"
         onClick={() => {
           exitDemo();
           void navigate({ to: "/" });

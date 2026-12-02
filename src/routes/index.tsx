@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, CalendarDays, CalendarOff, ChevronLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CalendarOff, ChevronLeft, ChevronRight, ExternalLink, Megaphone, Newspaper, Trophy } from "lucide-react";
 import { useState } from "react";
 
 import { CycleTimetable, DayTimetable, NowCard, type ExtraItem } from "@/components/timetable";
@@ -8,9 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { buildCalItems, noticesForYear } from "@/lib/calendar";
 import { pageHead } from "@/lib/head";
 import { groupHomework } from "@/lib/homework";
-import { useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
+import { useCycle, useDay, useNotices, useParticipation, useProfile, useSchoolEvents } from "@/lib/school-data";
 import { lastSyncStore } from "@/lib/sbhs/auth";
-import { eventsStore, homeworkStore, prefsStore, readNoticesStore, useDemo } from "@/lib/store";
+import { awardsStore, eventsStore, homeworkStore, prefsStore, readNoticesStore, useDemo } from "@/lib/store";
 import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, syncedLabel, useNow, weekdayName } from "@/lib/time";
 
 export const Route = createFileRoute("/")({
@@ -65,13 +65,21 @@ function Dashboard() {
     : [];
   const synced = lastSync ? syncedLabel(lastSync) : null;
 
+  const participation = useParticipation();
+  const awards = awardsStore.use();
+  const latestYear = [...new Set((participation.data ?? []).map((p) => p.year))].sort().at(-1) ?? "";
+  const points = (participation.data ?? []).filter((p) => p.year === latestYear).reduce((sum, p) => sum + p.points, 0)
+    + awards.manualEntries.reduce((sum, e) => sum + (Number(e["points"]) || 0), 0);
+  const target = Number(awards.target) || 0;
+  const viewAll = "inline-flex shrink-0 items-center gap-1 text-sm text-info hover:underline";
+
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl 2xl:text-6xl">
             {greeting}
-            {name ? <>, <span className="marker italic">{name}</span></> : null}
+            {name ? <>, <span className="italic text-info/80">{name}</span></> : null}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${demo ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>
@@ -99,12 +107,10 @@ function Dashboard() {
               <Skeleton className="h-96 rounded-2xl" />
             )
           ) : (
-            <>
-              <div className="mb-3 flex items-center gap-2 sm:pl-4">
-                <button type="button" aria-label="Previous day" disabled={!date} onClick={() => date && setPicked(addDays(date, -1))} className="rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground">
-                  <ChevronLeft className="size-4" />
-                </button>
-                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 sm:flex-none sm:px-4">
+            <section className="panel p-3 sm:p-4 2xl:p-5" aria-label="Timetable">
+              <div className="mb-3 flex items-center gap-2 px-1 sm:px-2">
+                <CalendarDays className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 pl-1.5">
                   {date ? (
                     <>
                       <h2 className="text-xl font-semibold tracking-tight">{weekdayName(date)}</h2>
@@ -117,12 +123,15 @@ function Dashboard() {
                     <Skeleton className="h-8 w-56" />
                   )}
                 </div>
-                <button type="button" aria-label="Next day" disabled={!date} onClick={() => date && setPicked(addDays(date, 1))} className="rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+                {picked && picked !== today ? (
+                  <button type="button" onClick={() => setPicked(null)} className="shrink-0 px-1 text-sm font-medium text-info underline-offset-4 hover:underline">Today</button>
+                ) : null}
+                <button type="button" aria-label="Previous day" disabled={!date} onClick={() => date && setPicked(addDays(date, -1))} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button type="button" aria-label="Next day" disabled={!date} onClick={() => date && setPicked(addDays(date, 1))} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground">
                   <ChevronRight className="size-4" />
                 </button>
-                {picked && picked !== today ? (
-                  <button type="button" onClick={() => setPicked(null)} className="text-sm font-medium text-info underline-offset-4 hover:underline">Today</button>
-                ) : null}
               </div>
 
               {day.error ? (
@@ -143,7 +152,7 @@ function Dashboard() {
               ) : (
                 <DayTimetable rows={day.rows} seconds={date === today && sydney ? sydney.seconds : null} extras={extras} />
               )}
-            </>
+            </section>
           )}
         </div>
 
@@ -154,7 +163,7 @@ function Dashboard() {
             )
           ) : todayDay.error ? null : <Skeleton className="h-40 rounded-2xl" />}
 
-          <Panel title="Homework" action={<Link to="/homework" className="text-sm text-info hover:underline">All homework</Link>}>
+          <Panel title="Homework" icon={BookOpen} action={<Link to="/homework" className={viewAll}>All homework <ChevronRight className="size-3.5" /></Link>}>
             {dueSoon.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><BookOpen className="size-4" /> Nothing due in the next week.</p>
             ) : (
@@ -169,7 +178,7 @@ function Dashboard() {
             )}
           </Panel>
 
-          <Panel title="Notices" action={<SourceBadge kind="verified" />}>
+          <Panel title="Notices" icon={Megaphone} action={<SourceBadge kind="verified" />}>
             {notices.error ? (
               <p className="text-sm text-muted-foreground">Notices didn't load. <button type="button" className="text-info hover:underline" onClick={() => void notices.refetch()}>Try again</button></p>
             ) : !notices.data ? (
@@ -181,7 +190,7 @@ function Dashboard() {
                 {myNotices.slice(0, 3).map((n) => (
                   <li key={n.id} className="text-sm">
                     <Link to="/notices" className="flex items-baseline gap-2 hover:underline">
-                      {!read.includes(n.id) ? <span className="size-1.5 shrink-0 rounded-full bg-info" /> : null}
+                      {!read.includes(n.id) ? <span className="size-1.5 shrink-0 rounded-full bg-info/70" /> : null}
                       <span className="truncate font-medium">{n.title}</span>
                     </Link>
                   </li>
@@ -190,24 +199,7 @@ function Dashboard() {
             )}
           </Panel>
 
-          <Panel title="Coming up" action={<Link to="/calendar" className="text-sm text-info hover:underline">Calendar</Link>}>
-            {upcoming.error ? (
-              <p className="text-sm text-muted-foreground">School events didn't load.</p>
-            ) : agenda.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4" /> Nothing in the next two weeks.</p>
-            ) : (
-              <ul className="space-y-2.5">
-                {agenda.map((e) => (
-                  <li key={e.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3 text-sm">
-                    <span className="w-24 text-muted-foreground">{shortDate(e.date)}</span>
-                    <span className="truncate font-medium">{e.title}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel title="Quick links">
+          <Panel title="Quick links" className="lg:hidden">
             <div className="flex flex-wrap gap-2">
               {QUICK_LINKS.map((l) => (
                 <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-accent/60">
@@ -217,6 +209,44 @@ function Dashboard() {
             </div>
           </Panel>
         </aside>
+      </div>
+
+      <div className="mt-5 grid gap-3 md:grid-cols-2 xl:mt-6 xl:gap-4">
+        <Panel title="Calendar" icon={CalendarDays} action={<Link to="/calendar" className={viewAll}>View all <ArrowRight className="size-3.5" /></Link>}>
+          {upcoming.error ? (
+            <p className="text-sm text-muted-foreground">School events didn't load.</p>
+          ) : agenda.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing in the next two weeks.</p>
+          ) : (
+            <ul className="space-y-2.5">
+              {agenda.slice(0, 3).map((e) => (
+                <li key={e.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                  <span className="size-2 rounded-full bg-info/70" />
+                  <span className="truncate font-medium">{e.title}</span>
+                  <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{e.date === today ? "Today" : shortDate(e.date)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Awards" icon={Trophy} action={<Link to="/awards" className={viewAll}>View all <ArrowRight className="size-3.5" /></Link>}>
+          {participation.error ? (
+            <p className="text-sm text-muted-foreground">Award points didn't load.</p>
+          ) : (
+            <>
+              <p className="flex items-baseline justify-between gap-3 text-sm">
+                <span>Points so far</span>
+                <span className="font-medium tabular-nums">{participation.data ? `${points}${target > 0 ? ` of ${target}` : ""} pts` : "…"}</span>
+              </p>
+              {target > 0 && participation.data ? (
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-accent" role="progressbar" aria-label="Progress to your points target" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, points / target) * 100)}>
+                  <div className="h-full rounded-full bg-info/70" style={{ width: `${Math.min(100, (points / target) * 100)}%` }} />
+                </div>
+              ) : null}
+            </>
+          )}
+        </Panel>
       </div>
     </div>
   );

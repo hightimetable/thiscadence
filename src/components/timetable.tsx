@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarCheck } from "lucide-react";
 
 import { formatClock, formatTime, hmToSeconds } from "@/lib/time";
 import { getStatus, subjectColor, type Row } from "@/lib/timetable";
@@ -19,7 +19,7 @@ const timeClass = "text-right text-sm tabular-nums text-muted-foreground";
 export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: number | null; extras: ExtraItem[] }) {
   const status = seconds === null ? null : getStatus(rows, seconds);
   return (
-    <ol className="space-y-1.5">
+    <ol className="space-y-0.5">
       {rows.map((row) => {
         const isNow = status?.current?.id === row.id;
         const past = seconds !== null && row.end !== null && seconds >= hmToSeconds(row.end);
@@ -27,7 +27,7 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
           return (
             <li key={row.id} className={rowGrid} aria-current={isNow ? "true" : undefined}>
               <span className={cn(timeClass, isNow && "font-medium text-foreground")}>{formatTime(row.start)}</span>
-              <div className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-2.5 shadow-xs 2xl:rounded-2xl 2xl:px-4 2xl:py-3.5", isNow ? "bg-accent/70" : "bg-card")}>
+              <div className={cn("flex items-center gap-3 px-3.5 py-2.5 2xl:px-4 2xl:py-3", isNow ? "rounded-xl bg-highlight/30" : "border-b border-border/70")}>
                 <span className="h-5 w-1 shrink-0 rounded-full 2xl:h-6" style={{ backgroundColor: subjectColor(row.label) }} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
                   <span className={cn("truncate text-base 2xl:text-lg", past && "text-muted-foreground")}>{row.label}</span>
@@ -35,7 +35,7 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
                   {row.lesson.note ? <span className="text-xs font-medium text-warning">{row.lesson.note}</span> : null}
                 </div>
                 <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">{row.lesson.teacher}</span>
-                <span className="min-w-10 shrink-0 text-right text-base font-medium tabular-nums 2xl:text-lg">{row.lesson.room}</span>
+                <span className={cn("min-w-10 shrink-0 text-right text-base font-medium tabular-nums", isNow && row.lesson.room && "rounded-full bg-highlight/60 px-2.5 py-0.5 text-center text-sm")}>{row.lesson.room}</span>
               </div>
             </li>
           );
@@ -43,31 +43,29 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
         if (row.kind === "break") {
           const minutes = row.end ? Math.round((hmToSeconds(row.end) - hmToSeconds(row.start)) / 60) : null;
           return (
-            <li key={row.id} className={cn(rowGrid, "py-1 2xl:py-2")}>
+            <li key={row.id} className={cn(rowGrid, "py-0.5")}>
               <span className={timeClass}>{formatTime(row.start)}</span>
-              <div className="flex items-center gap-4 px-0.5 text-sm text-muted-foreground">
+              <div className={cn("flex items-center justify-between gap-4 rounded-lg px-3.5 py-1.5 text-sm text-muted-foreground 2xl:px-4", isNow ? "bg-highlight/30" : "bg-muted/60")}>
                 <span className={cn(isNow && "font-semibold text-info")}>{row.label}{isNow ? " · Now" : ""}</span>
-                <span className="h-px flex-1 bg-border" />
-                {minutes !== null ? <span className="pr-4 tabular-nums">{minutes} min</span> : null}
+                {minutes !== null ? <span className="tabular-nums">{minutes} min</span> : null}
               </div>
             </li>
           );
         }
         return (
-          <li key={row.id} className={cn(rowGrid, "py-1 2xl:py-2")}>
+          <li key={row.id} className={cn(rowGrid, "py-1.5")}>
             <span className={timeClass}>{formatTime(row.start)}</span>
-            <span className="px-0.5 text-sm text-muted-foreground">{row.label}</span>
+            <span className="px-3.5 text-sm text-muted-foreground 2xl:px-4">{row.label}</span>
           </li>
         );
       })}
       {extras.map((item) => (
         <li key={item.id} className={cn(rowGrid, "py-1")}>
           <span className={timeClass}>{item.time ? formatTime(item.time) : "All day"}</span>
-          <div className="flex items-center gap-3 px-0.5 text-sm">
+          <div className="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2 text-sm shadow-xs 2xl:px-4">
             <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
-            <span className="truncate font-medium text-info">{item.title}</span>
-            <span className="h-px min-w-4 flex-1 bg-border" />
-            <span className="shrink-0 pr-4 text-muted-foreground">{item.source}</span>
+            <span className="min-w-0 flex-1 truncate font-medium text-info">{item.title}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">{item.source}</span>
           </div>
         </li>
       ))}
@@ -83,9 +81,12 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
   if (status.phase === "none") return null;
   if (status.phase === "after") {
     return (
-      <section className="panel p-5" aria-label="Current lesson">
-        <p className="text-lg font-semibold tracking-tight">School's finished for today</p>
-        <p className="mt-1 text-sm text-muted-foreground">Use the arrows to look at another day.</p>
+      <section className="panel flex items-start gap-3 p-4 2xl:p-5" aria-label="Current lesson">
+        <CalendarCheck className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+        <div className="min-w-0">
+          <p className="font-semibold tracking-tight">School's finished for today</p>
+          <p className="mt-1 text-sm text-muted-foreground">Use the arrows to look at another day.</p>
+        </div>
       </section>
     );
   }
