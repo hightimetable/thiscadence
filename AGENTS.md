@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Bellwise architecture rules
+## Cadence architecture rules
 
 - SBHS API responses are fetched in the browser and never stored, logged or cached on a server. Why: SBHS API terms forbid central storage of student data.
 - `src/lib/sbhs/token.functions.ts` is the only server code touching SBHS; it is a stateless pass-through for the token exchange, takes the Client ID from the server environment (never from the caller) and reads the optional `SBHS_APP_SECRET` from `process.env`. Why: the secret must never reach browser code, and the pass-through must not serve other apps.

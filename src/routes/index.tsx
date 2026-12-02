@@ -69,12 +69,12 @@ function Dashboard() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-6xl leading-[0.95] tracking-tight sm:text-7xl">
+          <h1 className="font-display text-4xl leading-none tracking-tight sm:text-5xl 2xl:text-6xl">
             {greeting}
             {name ? <>, <span className="marker italic">{name}</span></> : null}
           </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${demo ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${demo ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>
               <span className="size-1.5 rounded-full bg-current" />
               {demo ? "Demo preview, not synced with SBHS" : synced ? `Synced ${synced}` : "Syncing with SBHS…"}
             </span>
@@ -88,7 +88,7 @@ function Dashboard() {
         />
       </div>
 
-      <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-6 2xl:mt-8 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-8">
         <div className="min-w-0">
           {prefs.timetableView === "cycle" ? (
             cycle.error ? (
@@ -100,15 +100,15 @@ function Dashboard() {
             )
           ) : (
             <>
-              <div className="mb-5 flex items-center gap-3 sm:pl-6">
+              <div className="mb-3 flex items-center gap-2 sm:pl-4">
                 <button type="button" aria-label="Previous day" disabled={!date} onClick={() => date && setPicked(addDays(date, -1))} className="rounded-lg p-2 text-muted-foreground hover:bg-accent/60 hover:text-foreground">
                   <ChevronLeft className="size-4" />
                 </button>
-                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 sm:flex-none sm:px-6">
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 sm:flex-none sm:px-4">
                   {date ? (
                     <>
-                      <h2 className="text-2xl font-semibold tracking-tight">{weekdayName(date)}</h2>
-                      <span className="text-muted-foreground">
+                      <h2 className="text-xl font-semibold tracking-tight">{weekdayName(date)}</h2>
+                      <span className="text-sm text-muted-foreground">
                         {dayMonth(date)}
                         {day.info && day.info.dayNumber > 0 ? `, Wk ${day.info.week}${day.info.weekType}` : ""}
                       </span>
@@ -128,8 +128,8 @@ function Dashboard() {
               {day.error ? (
                 <ErrorState error={day.error} onRetry={day.retry} />
               ) : day.loading ? (
-                <div className="space-y-2" aria-busy="true" aria-label="Loading timetable">
-                  {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="ml-20 h-16 rounded-2xl sm:ml-24" />)}
+                <div className="space-y-1.5" aria-busy="true" aria-label="Loading timetable">
+                  {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="ml-[4.5rem] h-11 rounded-xl sm:ml-20" />)}
                 </div>
               ) : day.rows.length === 0 ? (
                 <>
@@ -147,12 +147,12 @@ function Dashboard() {
           )}
         </div>
 
-        <aside className="min-w-0 space-y-4">
+        <aside className="grid min-w-0 content-start gap-3 md:grid-cols-2 lg:grid-cols-1 xl:gap-4">
           {sydney && !todayDay.loading && !todayDay.error ? (
             todayDay.rows.length ? <NowCard rows={todayDay.rows} seconds={sydney.seconds} /> : (
-              <section className="panel p-6"><p className="text-xl font-semibold tracking-tight">No school today</p><p className="mt-1 text-sm text-muted-foreground">{todayDay.offReason && todayDay.offReason !== "No school" ? `${todayDay.offReason}. ` : ""}Enjoy the break.</p></section>
+              <section className="panel p-5"><p className="text-lg font-semibold tracking-tight">No school today</p><p className="mt-1 text-sm text-muted-foreground">{todayDay.offReason && todayDay.offReason !== "No school" ? `${todayDay.offReason}. ` : ""}Enjoy the break.</p></section>
             )
-          ) : todayDay.error ? null : <Skeleton className="h-52 rounded-2xl" />}
+          ) : todayDay.error ? null : <Skeleton className="h-40 rounded-2xl" />}
 
           <Panel title="Homework" action={<Link to="/homework" className="text-sm text-info hover:underline">All homework</Link>}>
             {dueSoon.length === 0 ? (

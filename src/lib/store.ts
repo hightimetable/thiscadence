@@ -8,7 +8,24 @@ import type {
   AwardsData, CalendarVisibility, ClipboardData, Homework, ManualItem, PersonalEvent, Prefs,
 } from "./types";
 
-const PREFIX = "bellwise.";
+const PREFIX = "cadence.";
+
+// The app was briefly called by another name: carry over what was saved under it, once.
+const LEGACY_PREFIX = "bell" + "wise.";
+if (typeof window !== "undefined") {
+  try {
+    const ls = window.localStorage;
+    const old = Array.from({ length: ls.length }, (_, i) => ls.key(i) ?? "").filter((k) => k.startsWith(LEGACY_PREFIX));
+    for (const key of old) {
+      const next = PREFIX + key.slice(LEGACY_PREFIX.length);
+      const value = ls.getItem(key);
+      if (value !== null && ls.getItem(next) === null) ls.setItem(next, value);
+      ls.removeItem(key);
+    }
+  } catch {
+    // Storage is unavailable; nothing to carry over.
+  }
+}
 
 export interface Store<T> {
   get(): T;
@@ -315,7 +332,7 @@ export const exportCalendar = () => ({
 
 export function exportAll() {
   return {
-    app: "bellwise",
+    app: "cadence",
     version: 1,
     exportedAt: new Date().toISOString(),
     homework: exportHomework(),

@@ -39,7 +39,7 @@ const TITLES: Record<string, string> = {
   "/clipboard": "Clipboard", "/links": "School Links", "/settings": "Settings", "/auth/callback": "Connecting",
 };
 
-const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground";
+const itemClass = "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium 2xl:py-2.5 2xl:text-[0.95rem] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground";
 const activeClass = "bg-accent text-foreground hover:bg-accent";
 
 export function Logo({ className }: { className?: string }) {
@@ -63,40 +63,40 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const group = (items: typeof MAIN | typeof SCHOOL) =>
     items.map((item) => (
       <Link key={item.to} to={item.to} {...(onNavigate ? { onClick: onNavigate } : {})} className={cn(itemClass, pathname === item.to && activeClass)}>
-        <item.icon className="size-5" strokeWidth={1.75} />
-        {item.label}
+        <item.icon className="size-[1.125rem] shrink-0" strokeWidth={1.75} />
+        <span className="truncate">{item.label}</span>
       </Link>
     ));
 
   return (
-    <div className="flex h-full flex-col px-3 py-5">
-      <Link to="/" {...(onNavigate ? { onClick: onNavigate } : {})} className="mb-6 flex items-center gap-3 px-3">
-        <Logo />
-        <span className="text-lg font-semibold tracking-tight">Bellwise</span>
+    <div className="flex h-full flex-col px-3 py-4">
+      <Link to="/" {...(onNavigate ? { onClick: onNavigate } : {})} className="mb-4 flex items-center gap-3 px-3 2xl:mb-6">
+        <Logo className="size-8" />
+        <span className="text-lg font-semibold tracking-tight">Cadence</span>
       </Link>
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto 2xl:gap-1">
         {group(MAIN)}
-        <hr className="my-3" />
+        <hr className="my-2 2xl:my-3" />
         {group(SCHOOL)}
         {EXTERNAL.map((item) => (
           <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className={itemClass}>
-            <item.icon className="size-5" strokeWidth={1.75} />
-            {item.label}
+            <item.icon className="size-[1.125rem] shrink-0" strokeWidth={1.75} />
+            <span className="truncate">{item.label}</span>
           </a>
         ))}
-        <hr className="my-3" />
+        <hr className="my-2 2xl:my-3" />
         <Link to="/settings" {...(onNavigate ? { onClick: onNavigate } : {})} className={cn(itemClass, pathname === "/settings" && activeClass)}>
-          <Settings className="size-5" strokeWidth={1.75} />
+          <Settings className="size-[1.125rem] shrink-0" strokeWidth={1.75} />
           Settings
         </Link>
       </nav>
-      <div className="mt-4 flex items-center gap-3 px-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-highlight/40 text-sm font-medium">
+      <div className="mt-3 flex items-center gap-3 px-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-highlight/40 text-sm font-medium">
           {initials || "S"}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-medium">{full || "Student"}</p>
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="truncate text-sm font-medium">{full || "Student"}</p>
+          <p className="truncate text-xs text-muted-foreground">
             {profile.data?.yearGroup ? `Year ${profile.data.yearGroup}` : "SBHS student"}
           </p>
         </div>
@@ -189,11 +189,11 @@ export function AppShell({ children, demo = false }: { children: ReactNode; demo
     <>
     {demo ? <DemoBanner /> : null}
     <div className={cn("flex bg-background", demo ? "min-h-[calc(100vh-2.5rem)]" : "min-h-screen")}>
-      <aside className={cn("sticky hidden w-64 shrink-0 lg:block xl:w-72", demo ? "top-10 h-[calc(100vh-2.5rem)]" : "top-0 h-screen")}>
+      <aside className={cn("sticky hidden w-52 shrink-0 lg:block xl:w-56 2xl:w-64", demo ? "top-10 h-[calc(100vh-2.5rem)]" : "top-0 h-screen")}>
         <SidebarBody />
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col bg-surface lg:my-3 lg:mr-3 lg:rounded-3xl lg:border">
-        <header className={cn("sticky z-20 flex h-16 items-center gap-3 border-b bg-surface/90 px-4 backdrop-blur-sm sm:px-8 lg:rounded-t-3xl", demo ? "top-10" : "top-0")}>
+      <div className="flex min-w-0 flex-1 flex-col bg-surface lg:my-2 lg:mr-2 lg:rounded-3xl lg:border 2xl:my-3 2xl:mr-3">
+        <header className={cn("sticky z-20 flex h-14 items-center gap-2 border-b bg-surface/90 px-4 backdrop-blur-sm sm:px-6 lg:rounded-t-3xl xl:px-8", demo ? "top-10" : "top-0")}>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="rounded-lg p-2 hover:bg-accent/60 lg:hidden" aria-label="Open menu">
               <Menu className="size-5" />
@@ -203,7 +203,7 @@ export function AppShell({ children, demo = false }: { children: ReactNode; demo
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <p className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight">{TITLES[pathname] ?? "Bellwise"}</p>
+          <p className="min-w-0 flex-1 truncate text-base font-medium tracking-tight">{TITLES[pathname] ?? "Cadence"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <span className={cn("size-2 rounded-full", demo ? "bg-warning" : "bg-success")} />
             <span className="hidden sm:inline">{demo ? "Demo" : "Synced"}</span>
@@ -227,7 +227,7 @@ export function AppShell({ children, demo = false }: { children: ReactNode; demo
             {prefs.theme === "dark" ? <Sun className="size-5" strokeWidth={1.75} /> : <Moon className="size-5" strokeWidth={1.75} />}
           </button>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 lg:px-12">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 xl:px-8 2xl:py-8">{children}</main>
       </div>
     </div>
     </>

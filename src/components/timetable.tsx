@@ -12,14 +12,14 @@ export interface ExtraItem {
   source: string;
 }
 
-const rowGrid = "grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-4";
+const rowGrid = "grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[4.5rem_minmax(0,1fr)]";
 const timeClass = "text-right text-sm tabular-nums text-muted-foreground";
 
 /** One day's lessons and breaks. `seconds` is the Sydney time of day, only when the day shown is today. */
 export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: number | null; extras: ExtraItem[] }) {
   const status = seconds === null ? null : getStatus(rows, seconds);
   return (
-    <ol className="space-y-2">
+    <ol className="space-y-1.5">
       {rows.map((row) => {
         const isNow = status?.current?.id === row.id;
         const past = seconds !== null && row.end !== null && seconds >= hmToSeconds(row.end);
@@ -27,15 +27,15 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
           return (
             <li key={row.id} className={rowGrid} aria-current={isNow ? "true" : undefined}>
               <span className={cn(timeClass, isNow && "font-medium text-foreground")}>{formatTime(row.start)}</span>
-              <div className={cn("flex items-center gap-3 rounded-2xl border px-4 py-4 shadow-xs", isNow ? "bg-accent/70" : "bg-card")}>
-                <span className="h-7 w-1 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(row.label) }} />
+              <div className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-2.5 shadow-xs 2xl:rounded-2xl 2xl:px-4 2xl:py-3.5", isNow ? "bg-accent/70" : "bg-card")}>
+                <span className="h-5 w-1 shrink-0 rounded-full 2xl:h-6" style={{ backgroundColor: subjectColor(row.label) }} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
-                  <span className={cn("truncate text-lg", past && "text-muted-foreground")}>{row.label}</span>
+                  <span className={cn("truncate text-base 2xl:text-lg", past && "text-muted-foreground")}>{row.label}</span>
                   {isNow ? <span className="text-sm font-semibold text-info">Now</span> : null}
                   {row.lesson.note ? <span className="text-xs font-medium text-warning">{row.lesson.note}</span> : null}
                 </div>
                 <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">{row.lesson.teacher}</span>
-                <span className="w-10 shrink-0 text-right text-lg font-medium tabular-nums">{row.lesson.room}</span>
+                <span className="min-w-10 shrink-0 text-right text-base font-medium tabular-nums 2xl:text-lg">{row.lesson.room}</span>
               </div>
             </li>
           );
@@ -43,7 +43,7 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
         if (row.kind === "break") {
           const minutes = row.end ? Math.round((hmToSeconds(row.end) - hmToSeconds(row.start)) / 60) : null;
           return (
-            <li key={row.id} className={cn(rowGrid, "py-2")}>
+            <li key={row.id} className={cn(rowGrid, "py-1 2xl:py-2")}>
               <span className={timeClass}>{formatTime(row.start)}</span>
               <div className="flex items-center gap-4 px-0.5 text-sm text-muted-foreground">
                 <span className={cn(isNow && "font-semibold text-info")}>{row.label}{isNow ? " · Now" : ""}</span>
@@ -54,14 +54,14 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
           );
         }
         return (
-          <li key={row.id} className={cn(rowGrid, "py-2")}>
+          <li key={row.id} className={cn(rowGrid, "py-1 2xl:py-2")}>
             <span className={timeClass}>{formatTime(row.start)}</span>
             <span className="px-0.5 text-sm text-muted-foreground">{row.label}</span>
           </li>
         );
       })}
       {extras.map((item) => (
-        <li key={item.id} className={cn(rowGrid, "py-1.5")}>
+        <li key={item.id} className={cn(rowGrid, "py-1")}>
           <span className={timeClass}>{item.time ? formatTime(item.time) : "All day"}</span>
           <div className="flex items-center gap-3 px-0.5 text-sm">
             <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
@@ -83,8 +83,8 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
   if (status.phase === "none") return null;
   if (status.phase === "after") {
     return (
-      <section className="panel p-6" aria-label="Current lesson">
-        <p className="text-xl font-semibold tracking-tight">School's finished for today</p>
+      <section className="panel p-5" aria-label="Current lesson">
+        <p className="text-lg font-semibold tracking-tight">School's finished for today</p>
         <p className="mt-1 text-sm text-muted-foreground">Use the arrows to look at another day.</p>
       </section>
     );
@@ -97,18 +97,18 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
     : (next?.label ?? "");
 
   return (
-    <section className="panel p-6" aria-label="Current lesson">
+    <section className="panel p-5" aria-label="Current lesson">
       <div className="flex items-center gap-2.5">
         <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: current?.kind === "class" ? subjectColor(current.label) : "var(--muted-foreground)" }} />
-        <p className="truncate text-2xl font-semibold tracking-tight">{current ? current.label : "Up next"}</p>
+        <p className="truncate text-xl font-semibold tracking-tight">{current ? current.label : "Up next"}</p>
       </div>
       {current?.lesson ? (
         <p className="mt-1 text-sm text-muted-foreground">
           {[current.lesson.teacher, current.lesson.room ? `Room ${current.lesson.room}` : ""].filter(Boolean).join(" · ")}
         </p>
       ) : null}
-      <p className="mt-3 flex items-baseline gap-3">
-        <span className="text-4xl font-medium tabular-nums tracking-tight" data-testid="countdown">
+      <p className="mt-2 flex items-baseline gap-3">
+        <span className="text-3xl font-medium tabular-nums tracking-tight" data-testid="countdown">
           {formatClock(status.secondsLeft ?? 0)}
         </span>
         <span className="truncate text-muted-foreground">until {until}</span>
@@ -118,7 +118,7 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
           <div className="h-full rounded-full" style={{ width: `${status.progress * 100}%`, backgroundColor: current?.kind === "class" ? subjectColor(current.label) : "var(--muted-foreground)" }} />
         </div>
       ) : null}
-      <div className="mt-5 flex items-center gap-3 border-t pt-4 text-[0.95rem]">
+      <div className="mt-4 flex items-center gap-3 border-t pt-3 text-sm">
         <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
         <span className="text-muted-foreground">Next</span>
         {next ? (

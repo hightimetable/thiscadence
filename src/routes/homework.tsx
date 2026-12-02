@@ -112,7 +112,7 @@ function HomeworkPage() {
         actions={
           <>
             <JsonButtons
-              onExport={() => downloadJson("bellwise-homework.json", exportHomework())}
+              onExport={() => downloadJson("cadence-homework.json", exportHomework())}
               onImport={(data) => {
                 const count = importInto(homeworkStore, cleanHomework(data));
                 return count ? `Imported ${count} homework ${count === 1 ? "item" : "items"}.` : "No usable homework was found in that file.";

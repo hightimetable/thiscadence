@@ -1,5 +1,5 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
-// The student signs in on the official SBHS page; Bellwise never sees their password.
+// The student signs in on the official SBHS page; Cadence never sees their password.
 import { createStore, setDemo } from "../store";
 import { useEffect, useState } from "react";
 
@@ -34,8 +34,8 @@ export const sessionEndedStore = createStore<boolean>("sbhs.ended", false, (raw)
 export class AuthError extends Error {}
 
 
-const VERIFIER_KEY = "bellwise.sbhs.verifier";
-const STATE_KEY = "bellwise.sbhs.state";
+const VERIFIER_KEY = "cadence.sbhs.verifier";
+const STATE_KEY = "cadence.sbhs.state";
 
 function base64Url(bytes: Uint8Array): string {
   let s = "";
@@ -109,7 +109,7 @@ export async function completeLogin(code: string, state: string): Promise<void> 
       res.error === "not_configured"
         ? NOT_CONFIGURED
         : res.error === "invalid_client" || res.error === "unauthorized_client"
-        ? "SBHS didn't recognise Bellwise. Its Client ID or return address doesn't match the SBHS app registration."
+        ? "SBHS didn't recognise Cadence. Its Client ID or return address doesn't match the SBHS app registration."
         : res.error === "unreachable"
           ? "Couldn't reach SBHS sign-in. Try again in a moment."
           : `SBHS didn't complete the sign-in (${res.error}).`,

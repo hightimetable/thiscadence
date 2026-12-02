@@ -6,14 +6,14 @@ import { monthsBetween } from "@/lib/time";
 describe("SBHS sign-in request", () => {
   it("asks the official SBHS page for a read-only authorization code with PKCE", () => {
     const url = new URL(
-      buildAuthorizeUrl({ clientId: "bellwise_app", redirectUri: "https://bellwise.example/auth/callback", state: "st4te", challenge: "ch4llenge" }),
+      buildAuthorizeUrl({ clientId: "cadence_app", redirectUri: "https://cadence.example/auth/callback", state: "st4te", challenge: "ch4llenge" }),
     );
 
     expect(url.origin + url.pathname).toBe("https://auth.sbhs.net.au/authorize");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       response_type: "code",
-      client_id: "bellwise_app",
-      redirect_uri: "https://bellwise.example/auth/callback",
+      client_id: "cadence_app",
+      redirect_uri: "https://cadence.example/auth/callback",
       scope: "all-ro",
       state: "st4te",
       code_challenge: "ch4llenge",
@@ -31,15 +31,15 @@ describe("SBHS sign-in settings", () => {
   it("takes the Client ID and return address from the deployment, and never the secret", () => {
     expect(
       resolveSbhsConfig({
-        SBHS_CLIENT_ID: " bellwise_app ",
-        SBHS_REDIRECT_URI: "https://bellwise.example/auth/callback",
+        SBHS_CLIENT_ID: " cadence_app ",
+        SBHS_REDIRECT_URI: "https://cadence.example/auth/callback",
         SBHS_APP_SECRET: "keep-me-on-the-server",
       }),
-    ).toEqual({ clientId: "bellwise_app", redirectUri: "https://bellwise.example/auth/callback" });
+    ).toEqual({ clientId: "cadence_app", redirectUri: "https://cadence.example/auth/callback" });
   });
 
   it("falls back to the site's own callback when the return address is unusable", () => {
-    expect(resolveSbhsConfig({ SBHS_CLIENT_ID: "bellwise_app", SBHS_REDIRECT_URI: "not a url" }).redirectUri).toBe("");
+    expect(resolveSbhsConfig({ SBHS_CLIENT_ID: "cadence_app", SBHS_REDIRECT_URI: "not a url" }).redirectUri).toBe("");
   });
 });
 

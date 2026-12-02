@@ -152,7 +152,7 @@ function CalendarPage() {
         actions={
           <>
             <JsonButtons
-              onExport={() => downloadJson("bellwise-personal-calendar.json", exportCalendar())}
+              onExport={() => downloadJson("cadence-personal-calendar.json", exportCalendar())}
               onImport={(data) => {
                 const count = importInto(eventsStore, cleanEvents(data));
                 const visibility = typeof data === "object" && data !== null ? (data as Record<string, unknown>)["calendarVisibility"] : undefined;
@@ -240,7 +240,7 @@ function CalendarPage() {
               const list = itemsOn(d);
               const limit = view === "month" ? 3 : 12;
               return (
-                <div key={d} className={cn("border-b border-r p-1.5 last:border-r-0", view === "month" ? "min-h-28" : "min-h-72", view === "month" && d.slice(0, 7) !== anchor.slice(0, 7) && "bg-muted/40")}>
+                <div key={d} className={cn("border-b border-r p-1.5 last:border-r-0", view === "month" ? "min-h-20 2xl:min-h-28" : "min-h-56 2xl:min-h-72", view === "month" && d.slice(0, 7) !== anchor.slice(0, 7) && "bg-muted/40")}>
                   <button
                     type="button"
                     onClick={() => setDraft(newDraft(d))}

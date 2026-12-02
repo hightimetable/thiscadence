@@ -136,10 +136,10 @@ function SettingsPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <JsonButtons
-              onExport={() => downloadJson("bellwise-backup.json", exportAll())}
+              onExport={() => downloadJson("cadence-backup.json", exportAll())}
               onImport={(data) => {
                 const sections = importAll(data);
-                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a Bellwise backup.";
+                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a Cadence backup.";
               }}
             />
             <AlertDialog>

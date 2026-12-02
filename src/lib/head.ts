@@ -1,6 +1,6 @@
 /** Page title and description tags for a route's head(). */
 export function pageHead(title: string, description: string) {
-  const full = `${title} · Bellwise`;
+  const full = `${title} · Cadence`;
   return {
     meta: [
       { title: full },
