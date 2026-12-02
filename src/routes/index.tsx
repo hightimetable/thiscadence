@@ -10,7 +10,7 @@ import { pageHead } from "@/lib/head";
 import { groupHomework } from "@/lib/homework";
 import { useCycle, useDay, useNotices, useProfile, useSchoolEvents } from "@/lib/school-data";
 import { lastSyncStore } from "@/lib/sbhs/auth";
-import { eventsStore, homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
+import { eventsStore, homeworkStore, prefsStore, readNoticesStore, useDemo } from "@/lib/store";
 import { addDays, dayMonth, dueLabel, shortDate, sydneyParts, syncedLabel, useNow, weekdayName } from "@/lib/time";
 
 export const Route = createFileRoute("/")({
@@ -32,6 +32,7 @@ function Dashboard() {
   const date = picked ?? today;
 
   const lastSync = lastSyncStore.use();
+  const demo = useDemo();
   const prefs = prefsStore.use();
   const profile = useProfile();
   const day = useDay(date);
@@ -73,9 +74,9 @@ function Dashboard() {
             {name ? <>, <span className="marker italic">{name}</span></> : null}
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success">
+            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${demo ? "bg-warning-soft text-warning" : "bg-success-soft text-success"}`}>
               <span className="size-1.5 rounded-full bg-current" />
-              {synced ? `Synced ${synced}` : "Syncing with SBHS…"}
+              {demo ? "Demo preview, not synced with SBHS" : synced ? `Synced ${synced}` : "Syncing with SBHS…"}
             </span>
           </div>
         </div>
