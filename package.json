@@ -1,5 +1,7 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "cadence",
+  "version": "0.1.0",
+  "description": "Cadence — an independent, open-source student dashboard for Sydney Boys High School.",
   "private": true,
   "sideEffects": false,
   "type": "module",

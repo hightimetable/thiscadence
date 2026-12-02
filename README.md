@@ -1,25 +1,89 @@
-# Synchron Class Compass
+# Cadence
 
-Look like the image. 
-Make it
+Cadence is an independent, open-source student dashboard for Sydney Boys High School (SBHS). Students sign in with their existing SBHS Student Portal account and see their day at a glance: timetable, bells, calendar, notices, awards and their own homework.
 
-This project was built with [Lovable](https://lovable.dev).
+Cadence is not an official SBHS product and is not affiliated with, or endorsed by, the school.
 
-## Build with Lovable
+## Features
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/7a5811e0-63bd-4aa4-a48c-199b45a34349).
+- **My day** – today's timetable with room changes and substitutes, the current lesson and a live countdown to the next bell
+- **Calendar** – school diary events, term dates and personal events in month, week and agenda views
+- **Homework** – a personal task list with due dates and subjects
+- **Notices** – searchable daily notices with read tracking and year filtering
+- **Awards** – participation points from SBHS alongside manually recorded entries
+- **Clipboard** and **School links** – manually maintained trackers and shortcuts
+- **Settings** – theme, account status, refresh, and backup, import and export of personal data
+- **Demo preview** – every page can be explored with clearly labelled fictional data, without signing in
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Privacy
 
-## Development
+- School data is requested by the student's own browser, directly from the SBHS API. It is never stored, logged or cached on a server.
+- The only server code that contacts SBHS is a stateless pass-through for the OAuth token exchange (`src/lib/sbhs/token.functions.ts`).
+- Data a student creates (homework, personal events, links, settings) stays in that browser's local storage. There is no database.
+- Cadence never asks for an SBHS password; sign-in happens on the SBHS authentication page.
+- The demo preview uses fictional data only, kept apart from real data, and makes no SBHS requests.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Tech stack
+
+- [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router, TanStack Query) with server-side rendering
+- TypeScript (strict), Vite, Tailwind CSS v4, Radix UI primitives
+- Zod for validating stored and imported data
+- Vitest and Testing Library for tests
+- Production build targeting the Cloudflare runtime
+
+## Getting started
+
+Requires [Bun](https://bun.sh) (Node.js with npm also works).
 
 ```sh
-git clone <this-repository-url>
+git clone <repository-url>
 cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+Without SBHS configuration the app shows "SBHS login is not configured yet" and the demo preview remains available.
+
+### Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` | Start the development server |
+| `bun run build` | Create a production build |
+| `bun run preview` | Serve the production build locally |
+| `bun run test` | Run the test suite |
+| `bun run lint` | Lint the code |
+| `bun run format` | Format the code with Prettier |
+
+## Configuration
+
+Cadence uses its own app registration with the SBHS Student Portal OAuth system. Configure it once in the deployment environment; students never enter these values.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SBHS_CLIENT_ID` | Yes | Client ID of the app registered with SBHS |
+| `SBHS_REDIRECT_URI` | No | Registered return address. Defaults to `<origin>/auth/callback` |
+| `SBHS_APP_SECRET` | No | App secret, if the registration has one. Read on the server only |
+
+Never commit these values. For local development with Wrangler, put them in `.dev.vars`, which is ignored by Git.
+
+## Deployment
+
+`bun run build` produces a server-rendered build for the Cloudflare runtime. Set the variables above as environment variables or secrets in the hosting project, and register the deployed `/auth/callback` address with SBHS.
+
+## Project structure
+
+```text
+src/
+  routes/        Pages (file-based routing) and the OAuth callback
+  components/    App shell, session gate, timetable and shared UI
+  lib/sbhs/      SBHS OAuth, API client, response adapters and demo data
+  lib/           School-data queries, local stores, time and calendar logic
+  test/          Unit and routing tests
+```
+
+Architecture rules for contributors are recorded in [`AGENTS.md`](AGENTS.md). The `.lovable/` folder and the marked block in `AGENTS.md` hold tooling configuration used to keep this repository in sync with its editor; leave them in place.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `bun run test` and `bun run lint` before opening a pull request, and never include real student data in code, tests, screenshots or issues.
