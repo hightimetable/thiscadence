@@ -1,5 +1,5 @@
 // Authentication service: OAuth 2.0 Authorization Code flow with PKCE.
-// The student signs in on the official SBHS page; Cadence never sees their password.
+// The student signs in on the official SBHS page; This Cadence never sees their password.
 import { createStore, setDemo } from "../store";
 import { useEffect, useState } from "react";
 
@@ -109,7 +109,7 @@ export async function completeLogin(code: string, state: string): Promise<void> 
       res.error === "not_configured"
         ? NOT_CONFIGURED
         : res.error === "invalid_client" || res.error === "unauthorized_client"
-        ? "SBHS didn't recognise Cadence. Its Client ID or return address doesn't match the SBHS app registration."
+        ? "SBHS didn't recognise This Cadence. Its Client ID or return address doesn't match the SBHS app registration."
         : res.error === "unreachable"
           ? "Couldn't reach SBHS sign-in. Try again in a moment."
           : `SBHS didn't complete the sign-in (${res.error}).`,

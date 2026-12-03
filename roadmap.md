@@ -4,3 +4,4 @@
 - [x] Rename the app to Cadence everywhere (UI, head, favicon/logo text, storage keys, memory, AGENTS.md)
 - [x] Repository presentation: professional README, package metadata, neutral error-reporting module name
 - [x] MIT LICENSE file, README licence section and package licence field
+- [x] Rename the app to This Cadence (UI, head, README, licence, package description, memory); storage keys stay "cadence."

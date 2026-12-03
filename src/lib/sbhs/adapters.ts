@@ -22,7 +22,7 @@ function isoDate(x: unknown): string {
 
 class AdapterError extends Error {
   constructor(what: string) {
-    super(`SBHS sent ${what} in a format Cadence doesn't recognise.`);
+    super(`SBHS sent ${what} in a format This Cadence doesn't recognise.`);
   }
 }
 
