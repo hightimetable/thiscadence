@@ -27,7 +27,7 @@ function ClipboardPage() {
         actions={<Button asChild size="sm"><a href={official} target="_blank" rel="noreferrer">Open official Clipboard <ExternalLink /></a></Button>}
       />
       <p className="mb-6 rounded-2xl border bg-warning-soft px-4 py-3 text-sm text-warning">
-        Cadence can't read or change anything in Clipboard: SBHS doesn't offer a documented way to do that. Everything below is typed in by you and is not checked against the school's records. For sign-ups, rolls and absence notes, use the official Clipboard.
+        My Cadence can't read or change anything in Clipboard: SBHS doesn't offer a documented way to do that. Everything below is typed in by you and is not checked against the school's records. For sign-ups, rolls and absence notes, use the official Clipboard.
       </p>
       <div className="grid gap-4 lg:grid-cols-2">
         <ManualList

@@ -41,7 +41,7 @@ export async function sbhsGet(path: string, params: Record<string, string> = {},
     if (res.status === 401 && auth) {
       // Still refused with a fresh token: access was revoked on the SBHS side.
       endSession();
-      throw new SbhsError("SBHS no longer lets Cadence read your data. Reconnect SBHS to continue.", 401);
+      throw new SbhsError("SBHS no longer lets My Cadence read your data. Reconnect SBHS to continue.", 401);
     }
     if (res.status === 401 || res.status === 403) {
       throw new SbhsError("SBHS didn't allow access to this. Try disconnecting in Settings and logging in again.", res.status);
@@ -54,7 +54,7 @@ export async function sbhsGet(path: string, params: Record<string, string> = {},
     try {
       return (await res.json()) as unknown;
     } catch {
-      throw new SbhsError("The SBHS Student Portal sent a reply Cadence couldn't read.", res.status);
+      throw new SbhsError("The SBHS Student Portal sent a reply My Cadence couldn't read.", res.status);
     }
   }
 }

@@ -1,8 +1,8 @@
-# Cadence
+# My Cadence
 
-Cadence is an independent, open-source student dashboard for Sydney Boys High School (SBHS). Students sign in with their existing SBHS Student Portal account and see their day at a glance: timetable, bells, calendar, notices, awards and their own homework.
+My Cadence is an independent, open-source student dashboard for Sydney Boys High School (SBHS). Students sign in with their existing SBHS Student Portal account and see their day at a glance: timetable, bells, calendar, notices, awards and their own homework.
 
-Cadence is not an official SBHS product and is not affiliated with, or endorsed by, the school.
+My Cadence is not an official SBHS product and is not affiliated with, or endorsed by, the school.
 
 ## Features
 
@@ -20,7 +20,7 @@ Cadence is not an official SBHS product and is not affiliated with, or endorsed 
 - School data is requested by the student's own browser, directly from the SBHS API. It is never stored, logged or cached on a server.
 - The only server code that contacts SBHS is a stateless pass-through for the OAuth token exchange (`src/lib/sbhs/token.functions.ts`).
 - Data a student creates (homework, personal events, links, settings) stays in that browser's local storage. There is no database.
-- Cadence never asks for an SBHS password; sign-in happens on the SBHS authentication page.
+- My Cadence never asks for an SBHS password; sign-in happens on the SBHS authentication page.
 - The demo preview uses fictional data only, kept apart from real data, and makes no SBHS requests.
 
 ## Tech stack
@@ -57,7 +57,7 @@ Without SBHS configuration the app shows "SBHS login is not configured yet" and 
 
 ## Configuration
 
-Cadence uses its own app registration with the SBHS Student Portal OAuth system. Configure it once in the deployment environment; students never enter these values.
+My Cadence uses its own app registration with the SBHS Student Portal OAuth system. Configure it once in the deployment environment; students never enter these values.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -90,4 +90,4 @@ Issues and pull requests are welcome. Please run `bun run test` and `bun run lin
 
 ## Licence
 
-Cadence is released under the [MIT License](LICENSE).
+My Cadence is released under the [MIT License](LICENSE).

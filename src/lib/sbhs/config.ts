@@ -1,4 +1,4 @@
-// SBHS Student Portal connection settings for Cadence's own registration in My SBHS Apps.
+// SBHS Student Portal connection settings for My Cadence's own registration in My SBHS Apps.
 // The developer sets them once as deployment environment variables; students never supply them:
 //   SBHS_CLIENT_ID     the app's Client ID (a public identifier)
 //   SBHS_REDIRECT_URI  the exact return address registered with SBHS (optional)

@@ -71,7 +71,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col px-3 py-4">
       <Link to="/" {...(onNavigate ? { onClick: onNavigate } : {})} className="mb-4 flex items-center gap-3 px-3 2xl:mb-6">
         <Logo className="size-8" />
-        <span className="text-lg font-semibold tracking-tight">Cadence</span>
+        <span className="text-lg font-semibold tracking-tight">My Cadence</span>
       </Link>
       <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto 2xl:gap-1">
         {group(MAIN)}
@@ -203,7 +203,7 @@ export function AppShell({ children, demo = false }: { children: ReactNode; demo
               <SidebarBody onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <p className="min-w-0 flex-1 truncate text-base font-medium tracking-tight">{TITLES[pathname] ?? "Cadence"}</p>
+          <p className="min-w-0 flex-1 truncate text-base font-medium tracking-tight">{TITLES[pathname] ?? "My Cadence"}</p>
           <Link to="/settings" className="mr-1 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <span className={cn("size-2 rounded-full", demo ? "bg-warning" : "bg-success")} />
             <span className="hidden sm:inline">{demo ? "Demo" : "Synced"}</span>
