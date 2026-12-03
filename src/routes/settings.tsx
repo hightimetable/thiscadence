@@ -139,7 +139,7 @@ function SettingsPage() {
               onExport={() => downloadJson("cadence-backup.json", exportAll())}
               onImport={(data) => {
                 const sections = importAll(data);
-                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a My Cadence backup.";
+                return sections ? `Imported ${sections} ${sections === 1 ? "section" : "sections"} from your backup.` : "That file isn't a Cadence backup.";
               }}
             />
             <AlertDialog>

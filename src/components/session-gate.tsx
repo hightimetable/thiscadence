@@ -61,7 +61,7 @@ function LoginScreen({ ended }: { ended: boolean }) {
   const config = useSbhsConfigured();
   return (
     <Frame>
-      <h1 className="mt-6 font-display text-5xl leading-none tracking-tight">My Cadence</h1>
+      <h1 className="mt-6 font-display text-5xl leading-none tracking-tight">Cadence</h1>
       {ended ? (
         <div role="status" className="mt-6 rounded-2xl bg-warning-soft px-4 py-3 text-warning">
           <p className="font-semibold">Session ended</p>
@@ -87,7 +87,7 @@ function LoginScreen({ ended }: { ended: boolean }) {
         Preview dashboard (demo data)
       </button>
       <p className="mt-5 text-sm text-muted-foreground">
-        You sign in on the official SBHS page. My Cadence never sees your password, only reads your data, and keeps it in this browser.
+        You sign in on the official SBHS page. Cadence never sees your password, only reads your data, and keeps it in this browser.
       </p>
     </Frame>
   );

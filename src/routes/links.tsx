@@ -56,7 +56,7 @@ function LinksPage() {
         />
         <ManualList
           title="Canvas pages"
-          description="Paste the address of a Canvas page to keep it handy. Importing courses and assignments automatically needs an authorised Canvas connection, which isn't set up, and My Cadence never reads private Canvas content or asks for your password."
+          description="Paste the address of a Canvas page to keep it handy. Importing courses and assignments automatically needs an authorised Canvas connection, which isn't set up, and Cadence never reads private Canvas content or asks for your password."
           fields={[{ key: "label", label: "Name", required: true }, { key: "url", label: "Canvas address", type: "url", required: true }]}
           items={canvas}
           onChange={canvasLinksStore.set}
