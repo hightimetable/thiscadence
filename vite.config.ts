@@ -9,7 +9,18 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Cloudflare Pages build only (Cloudflare sets CF_PAGES there). The build writes its own Wrangler
+// file, which switches off the dashboard's plain variables, so the public sign-in settings for
+// https://thiscadence.pages.dev go into that file here. Neither value is a secret; never add
+// SBHS_APP_SECRET here.
+const onCloudflarePages = process.env["CF_PAGES"] === "1" || process.env["NITRO_PRESET"] === "cloudflare-pages";
+const pagesVars = {
+  SBHS_CLIENT_ID: "01m8x8f1vxf0n9eyxs8ejf24xd",
+  SBHS_REDIRECT_URI: "https://thiscadence.pages.dev/auth/callback",
+};
+
 export default defineConfig({
+  ...(onCloudflarePages ? { nitro: { cloudflare: { wrangler: { vars: pagesVars } } } } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

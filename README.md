@@ -78,7 +78,7 @@ This Cadence deploys to [Cloudflare Pages](https://pages.cloudflare.com) with Pa
 | Compatibility flag (Production and Preview) | `nodejs_compat` — required, the server bundle does not start without it |
 | Environment variable (optional) | `NITRO_PRESET` = `cloudflare-pages`, to force the Pages target |
 
-Set `SBHS_CLIENT_ID` and `SBHS_REDIRECT_URI` under **Settings → Variables and Secrets**, then redeploy: variables apply only to deployments made after they are saved. The return address must match the SBHS registration exactly, for example `https://<project>.pages.dev/auth/callback`.
+The Pages build generates its own Wrangler configuration, so Cloudflare ignores plain-text variables entered in the dashboard. Set `SBHS_CLIENT_ID` and `SBHS_REDIRECT_URI` in `pagesVars` in `vite.config.ts` instead; they are public values and are applied only to Pages builds. Only encrypted secrets can be added under **Settings → Variables and Secrets**. The return address must match the SBHS registration exactly, for example `https://<project>.pages.dev/auth/callback`.
 
 To try the Pages build locally:
 
