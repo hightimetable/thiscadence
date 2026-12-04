@@ -18,9 +18,11 @@ const pagesVars = {
   SBHS_CLIENT_ID: "01m8x8f1vxf0n9eyxs8ejf24xd",
   SBHS_REDIRECT_URI: "https://thiscadence.pages.dev/auth/callback",
 };
+// Kept in a variable: the config's own types don't list `wrangler`, though the build passes it on.
+const pagesNitro = { cloudflare: { nodeCompat: true, wrangler: { vars: pagesVars } } };
 
 export default defineConfig({
-  ...(onCloudflarePages ? { nitro: { cloudflare: { wrangler: { vars: pagesVars } } } } : {}),
+  ...(onCloudflarePages ? { nitro: pagesNitro } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
