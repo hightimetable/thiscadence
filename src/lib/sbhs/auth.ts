@@ -150,28 +150,53 @@ export function endSession() {
 
 let refreshing: Promise<Tokens> | null = null;
 
-async function refresh(): Promise<Tokens> {
-  const current = tokensStore.get();
-  if (!current?.refreshToken) {
-    endSession();
-    throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
+/** The sign-in saved in this browser right now, including what another tab saved a moment ago. */
+function latestTokens(): Tokens | null {
+  try {
+    const raw = window.localStorage.getItem("cadence.sbhs.tokens");
+    if (raw !== null) return cleanTokens(JSON.parse(raw));
+  } catch {
+    // Storage unavailable: fall back to what this tab remembers.
   }
-  const res = await sbhsToken({ data: { grant: "refresh", refreshToken: current.refreshToken } });
-  if (!res.ok) {
-    if (res.error !== "not_configured" && res.status >= 400 && res.status < 500) {
+  return tokensStore.get();
+}
+
+/** One refresh at a time across every open tab: SBHS refresh tokens rotate, so a used one is dead. */
+function withRefreshLock<T>(run: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  return locks ? (locks.request("cadence.sbhs.refresh", run) as Promise<T>) : run();
+}
+
+function refresh(): Promise<Tokens> {
+  const seen = tokensStore.get();
+  return withRefreshLock(async () => {
+    const current = latestTokens();
+    if (!current?.refreshToken) {
       endSession();
       throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
     }
-    throw new Error("Couldn't reach SBHS sign-in. Try again in a moment.");
-  }
-  // Refresh tokens rotate: keep the new one whenever SBHS issues it.
-  const next: Tokens = {
-    accessToken: res.accessToken,
-    refreshToken: res.refreshToken ?? current.refreshToken,
-    expiresAt: Date.now() + res.expiresIn * 1000,
-  };
-  tokensStore.set(next);
-  return next;
+    // Another tab refreshed while this one waited: its tokens are the valid ones now.
+    if (current.accessToken !== seen?.accessToken && current.expiresAt - Date.now() > 60_000) {
+      tokensStore.set(current);
+      return current;
+    }
+    const res = await sbhsToken({ data: { grant: "refresh", refreshToken: current.refreshToken } });
+    if (!res.ok) {
+      if (res.error !== "not_configured" && res.status >= 400 && res.status < 500) {
+        endSession();
+        throw new AuthError("Your SBHS session has ended. Reconnect SBHS to continue.");
+      }
+      throw new Error("Couldn't reach SBHS sign-in. Try again in a moment.");
+    }
+    // Refresh tokens rotate: keep the new one whenever SBHS issues it.
+    const next: Tokens = {
+      accessToken: res.accessToken,
+      refreshToken: res.refreshToken ?? current.refreshToken,
+      expiresAt: Date.now() + res.expiresIn * 1000,
+    };
+    tokensStore.set(next);
+    return next;
+  });
 }
 
 /** A valid access token, refreshed first when it is about to expire. */

@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { resolveSbhsConfig, SBHS, type SbhsConfig } from "./config";
+import { deploymentEnv } from "./env.server";
 
 const input = z.union([
   z.object({
@@ -21,19 +22,20 @@ export type TokenResult =
 
 /** The app's public sign-in settings, read from the deployment environment at request time. */
 export const getSbhsConfig = createServerFn({ method: "GET" }).handler(
-  async (): Promise<SbhsConfig> => resolveSbhsConfig(process.env),
+  async (): Promise<SbhsConfig> => resolveSbhsConfig(deploymentEnv()),
 );
 
 export const sbhsToken = createServerFn({ method: "POST" })
   .inputValidator((d) => input.parse(d))
   .handler(async ({ data }): Promise<TokenResult> => {
     // The Client ID always comes from the deployment, never from the caller.
-    const { clientId } = resolveSbhsConfig(process.env);
+    const env = deploymentEnv();
+    const { clientId } = resolveSbhsConfig(env);
     if (!clientId) return { ok: false, status: 503, error: "not_configured" };
     const body = new URLSearchParams({ client_id: clientId });
     // Only set when the SBHS app is registered as confidential; it stays on the server.
     // A public browser app uses PKCE alone and needs no secret.
-    const secret = process.env["SBHS_APP_SECRET"];
+    const secret = env["SBHS_APP_SECRET"];
     if (secret) body.set("client_secret", secret);
     if (data.grant === "code") {
       body.set("grant_type", "authorization_code");

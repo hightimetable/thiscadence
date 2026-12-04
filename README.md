@@ -65,11 +65,27 @@ This Cadence uses its own app registration with the SBHS Student Portal OAuth sy
 | `SBHS_REDIRECT_URI` | No | Registered return address. Defaults to `<origin>/auth/callback` |
 | `SBHS_APP_SECRET` | No | App secret, if the registration has one. Read on the server only |
 
-Never commit these values. For local development with Wrangler, put them in `.dev.vars`, which is ignored by Git.
+Keep these values out of the repository. For local development with Wrangler, put them in `.dev.vars`, which is ignored by Git.
 
 ## Deployment
 
-`bun run build` produces a server-rendered build for the Cloudflare runtime. Set the variables above as environment variables or secrets in the hosting project, and register the deployed `/auth/callback` address with SBHS.
+This Cadence deploys to [Cloudflare Pages](https://pages.cloudflare.com) with Pages Functions; a static-only deployment cannot sign students in. On Cloudflare's build system the build detects Pages and writes `dist/` with a `_worker.js` server bundle.
+
+| Pages setting | Value |
+| --- | --- |
+| Build command | `bun run build` (or `npm run build`) |
+| Build output directory | `dist` |
+| Compatibility flag (Production and Preview) | `nodejs_compat` — required, the server bundle does not start without it |
+| Environment variable (optional) | `NITRO_PRESET` = `cloudflare-pages`, to force the Pages target |
+
+Set `SBHS_CLIENT_ID` and `SBHS_REDIRECT_URI` under **Settings → Variables and Secrets**, then redeploy: variables apply only to deployments made after they are saved. The return address must match the SBHS registration exactly, for example `https://<project>.pages.dev/auth/callback`.
+
+To try the Pages build locally:
+
+```sh
+NITRO_PRESET=cloudflare-pages bun run build
+npx wrangler pages dev dist --compatibility-flags=nodejs_compat
+```
 
 ## Project structure
 
