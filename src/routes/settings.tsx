@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import { CanvasLinksPanel } from "@/components/canvas-links";
 import { JsonButtons } from "@/components/json-io";
 import { PageHeader, Panel, Segmented, SourceBadge } from "@/components/ui-bits";
 import {
@@ -130,9 +131,11 @@ function SettingsPage() {
           <Toggle label="Unread notices" hint="Count school notices you haven't opened." checked={prefs.notifications.notices} onChange={(notices) => patch({ notifications: { ...prefs.notifications, notices } })} />
         </Panel>
 
+        <CanvasLinksPanel />
+
         <Panel title="Your data">
           <p className="text-sm text-muted-foreground">
-            Homework, personal events, links, award tracking and preferences are saved only in this browser. Export a copy to move them to another device. Exports never include your SBHS sign-in or school data.
+            Homework, personal events, links, Canvas course links, award and Clipboard tracking, and preferences are saved only in this browser. They stay when you log out. Export a copy to move them to another device. Exports never include your SBHS sign-in or school data.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <JsonButtons
@@ -148,7 +151,7 @@ function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Reset everything saved in this browser?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This deletes your homework, personal events, links, award and Clipboard tracking, and preferences. It can't be undone. Your SBHS connection stays as it is.
+                    This deletes your homework, personal events, links, Canvas course links, award and Clipboard tracking, and preferences. It can't be undone. Your SBHS connection stays as it is.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

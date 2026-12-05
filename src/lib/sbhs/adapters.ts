@@ -234,8 +234,12 @@ export function adaptProfile(raw: unknown): Profile {
 }
 
 export function adaptParticipation(raw: unknown): Participation[] {
-  if (!Array.isArray(raw)) throw new AdapterError("your award scheme record");
-  return raw.flatMap((p) => {
+  // Nothing recorded yet: SBHS sends nothing, false or an empty list.
+  if (raw === null || raw === undefined || raw === false) return [];
+  // The rows arrive as a list, or as an object with one row per key.
+  const rows = Array.isArray(raw) ? raw : isObj(raw) && Object.values(raw).every(isObj) ? Object.values(raw) : null;
+  if (!rows) throw new AdapterError("your award scheme record");
+  return rows.flatMap((p) => {
     if (!isObj(p) || !str(p["activity"])) return [];
     return [{
       year: str(p["year"]),

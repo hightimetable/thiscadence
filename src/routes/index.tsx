@@ -5,7 +5,9 @@ import { useState } from "react";
 import { CycleTimetable, DayTimetable, NowCard, type ExtraItem } from "@/components/timetable";
 import { EmptyState, ErrorState, Panel, Segmented, SourceBadge } from "@/components/ui-bits";
 import { Skeleton } from "@/components/ui/skeleton";
+import { summariseAwards } from "@/lib/awards";
 import { buildCalItems, noticesForYear } from "@/lib/calendar";
+import { CANVAS_HOME } from "@/lib/canvas";
 import { pageHead } from "@/lib/head";
 import { groupHomework } from "@/lib/homework";
 import { useCycle, useDay, useNotices, useParticipation, useProfile, useSchoolEvents } from "@/lib/school-data";
@@ -19,7 +21,7 @@ export const Route = createFileRoute("/")({
 });
 
 const QUICK_LINKS = [
-  { label: "Canvas", href: "https://canvas.sydneyhigh.school/" },
+  { label: "Canvas", href: CANVAS_HOME },
   { label: "Student Portal", href: "https://student.sbhs.net.au/" },
   { label: "Gmail", href: "https://mail.google.com/" },
 ];
@@ -67,9 +69,8 @@ function Dashboard() {
 
   const participation = useParticipation();
   const awards = awardsStore.use();
-  const latestYear = [...new Set((participation.data ?? []).map((p) => p.year))].sort().at(-1) ?? "";
-  const points = (participation.data ?? []).filter((p) => p.year === latestYear).reduce((sum, p) => sum + p.points, 0)
-    + awards.manualEntries.reduce((sum, e) => sum + (Number(e["points"]) || 0), 0);
+  const awardTotals = summariseAwards(participation.data ?? [], awards.manualEntries);
+  const points = awardTotals.total;
   const target = Number(awards.target) || 0;
   const viewAll = "inline-flex shrink-0 items-center gap-1 text-sm text-info hover:underline";
 
@@ -239,6 +240,12 @@ function Dashboard() {
                 <span>Points so far</span>
                 <span className="font-medium tabular-nums">{participation.data ? `${points}${target > 0 ? ` of ${target}` : ""} pts` : "…"}</span>
               </p>
+              {participation.data ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {awardTotals.nominations} {awardTotals.nominations === 1 ? "nomination" : "nominations"}
+                  {awardTotals.next ? ` · ${awardTotals.next.nominations - awardTotals.nominations} more for the ${awardTotals.next.name}` : ""}
+                </p>
+              ) : null}
               {target > 0 && participation.data ? (
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-accent" role="progressbar" aria-label="Progress to your points target" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, points / target) * 100)}>
                   <div className="h-full rounded-full bg-info/70" style={{ width: `${Math.min(100, (points / target) * 100)}%` }} />

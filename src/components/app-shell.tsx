@@ -13,6 +13,7 @@ import { useNotices, useProfile, useRefresh } from "@/lib/school-data";
 import { exitDemo } from "@/lib/sbhs/auth";
 import { homeworkStore, prefsStore, readNoticesStore } from "@/lib/store";
 import { dueLabel, useToday } from "@/lib/time";
+import { CANVAS_HOME } from "@/lib/canvas";
 import { cn } from "@/lib/utils";
 
 const MAIN = [
@@ -30,7 +31,7 @@ const SCHOOL = [
 
 const EXTERNAL: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "https://student.sbhs.net.au/", label: "Student Portal", icon: Globe },
-  { href: "https://canvas.sydneyhigh.school/", label: "Canvas", icon: ExternalLink },
+  { href: CANVAS_HOME, label: "Canvas", icon: ExternalLink },
   { href: "https://mail.google.com/", label: "Gmail", icon: Mail },
 ];
 

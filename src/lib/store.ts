@@ -2,10 +2,11 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { CANVAS_HOME, classKey, parseCanvasCourseUrl, type CanvasParse } from "./canvas";
 import { demoHomework, demoPersonalEvents } from "./sbhs/demo";
 import { sydneyParts } from "./time";
 import type {
-  AwardsData, CalendarVisibility, ClipboardData, Homework, ManualItem, PersonalEvent, Prefs,
+  AwardsData, CalendarVisibility, ClipboardData, CourseLink, Homework, ManualItem, PersonalEvent, Prefs,
 } from "./types";
 
 const PREFIX = "cadence.";
@@ -289,6 +290,25 @@ function cleanClipboard(raw: unknown): ClipboardData {
   };
 }
 
+/** Only links that still pass the Canvas checks are kept, one per class. */
+function cleanCourseLinks(raw: unknown): CourseLink[] {
+  const seen = new Set<string>();
+  return listOf(raw, "links").slice(0, 200).flatMap((r) => {
+    const o = record(r);
+    const className = typeof o["className"] === "string" ? o["className"].trim().slice(0, 200) : "";
+    const parsed = parseCanvasCourseUrl(typeof o["url"] === "string" ? o["url"] : "");
+    const id = classKey(className);
+    if (!className || !parsed.ok || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, className, courseId: parsed.courseId, url: parsed.url }];
+  });
+}
+
+// The Canvas link first shipped with an address that isn't the school's Canvas site.
+const OLD_CANVAS_HOME = "https://canvas.sydneyhigh.school/";
+const cleanLinks = (raw: unknown): ManualItem[] =>
+  cleanItems(raw).map((l) => (l.id === "canvas" && l["url"] === OLD_CANVAS_HOME ? { ...l, url: CANVAS_HOME } : l));
+
 const cleanIds = (raw: unknown): string[] =>
   Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").slice(0, 2000) : [];
 
@@ -296,7 +316,7 @@ const cleanIds = (raw: unknown): string[] =>
 
 export const DEFAULT_LINKS: ManualItem[] = [
   { id: "student-portal", label: "Student Portal", url: "https://student.sbhs.net.au/" },
-  { id: "canvas", label: "Canvas", url: "https://canvas.sydneyhigh.school/" },
+  { id: "canvas", label: "Canvas", url: CANVAS_HOME },
   { id: "gmail", label: "Gmail", url: "https://mail.google.com/" },
   { id: "clipboard", label: "Clipboard", url: "https://portal.clipboard.app/sbhs/calendar" },
   { id: "school-website", label: "School website", url: "https://www.sydneyboyshigh.com/" },
@@ -307,7 +327,8 @@ export const eventsStore = createStore<PersonalEvent[]>("events", [], cleanEvent
 export const prefsStore = createStore<Prefs>("prefs", DEFAULT_PREFS, cleanPrefs);
 export const awardsStore = createStore<AwardsData>("awards", cleanAwards(null), cleanAwards);
 export const clipboardStore = createStore<ClipboardData>("clipboard", cleanClipboard(null), cleanClipboard);
-export const linksStore = createStore<ManualItem[]>("links", DEFAULT_LINKS, cleanItems);
+export const linksStore = createStore<ManualItem[]>("links", DEFAULT_LINKS, cleanLinks);
+export const courseLinksStore = createStore<CourseLink[]>("courseLinks", [], cleanCourseLinks);
 export const canvasLinksStore = createStore<ManualItem[]>("canvasLinks", [], cleanItems);
 export const readNoticesStore = createStore<string[]>("readNotices", [], cleanIds);
 
@@ -320,6 +341,23 @@ export function upsert<T extends { id: string }>(store: Store<T[]>, item: T) {
 export function remove<T extends { id: string }>(store: Store<T[]>, id: string) {
   store.update((list) => list.filter((x) => x.id !== id));
 }
+
+// ---- Canvas course links ----
+
+/** Saves the pasted Canvas course for one class. A course already saved for another class is refused. */
+export function saveCourseLink(className: string, input: string): CanvasParse {
+  const parsed = parseCanvasCourseUrl(input);
+  if (!parsed.ok) return parsed;
+  const id = classKey(className);
+  const other = courseLinksStore.get().find((l) => l.courseId === parsed.courseId && l.id !== id);
+  if (other) {
+    return { ok: false, error: `Course ${parsed.courseId} is already saved for ${other.className}. Each class has its own Canvas course.` };
+  }
+  upsert(courseLinksStore, { id, className: className.trim(), courseId: parsed.courseId, url: parsed.url });
+  return parsed;
+}
+
+export const removeCourseLink = (className: string) => remove(courseLinksStore, classKey(className));
 
 // ---- JSON import and export ----
 
@@ -341,6 +379,7 @@ export function exportAll() {
     clipboard: { version: 1, ...clipboardStore.get() },
     links: linksStore.get(),
     canvasLinks: { version: 1, pages: canvasLinksStore.get() },
+    courseLinks: { version: 1, links: courseLinksStore.get() },
     preferences: prefsStore.get(),
     readNotices: readNoticesStore.get(),
   };
@@ -368,7 +407,8 @@ export function importAll(raw: unknown): number {
   }
   if (has("awards")) awardsStore.set(cleanAwards(o["awards"]));
   if (has("clipboard")) clipboardStore.set(cleanClipboard(o["clipboard"]));
-  if (has("links")) linksStore.set(cleanItems(o["links"]));
+  if (has("links")) linksStore.set(cleanLinks(o["links"]));
+  if (has("courseLinks")) courseLinksStore.set(cleanCourseLinks(o["courseLinks"]));
   if (has("canvasLinks")) canvasLinksStore.set(cleanItems(record(o["canvasLinks"])["pages"]));
   if (has("preferences")) prefsStore.set(cleanPrefs(o["preferences"]));
   if (has("readNotices")) readNoticesStore.set(cleanIds(o["readNotices"]));

@@ -54,6 +54,15 @@ export interface AwardsData {
   houseStandings: ManualItem[];
 }
 
+/** A class's own Canvas course, pasted in by the student. */
+export interface CourseLink {
+  /** The class name, lower-cased, so the same class is found again. */
+  id: string;
+  className: string;
+  courseId: string;
+  url: string;
+}
+
 export interface ClipboardData {
   teams: ManualItem[];
   attendance: ManualItem[];

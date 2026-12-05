@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarCheck } from "lucide-react";
 
+import { ClassLink } from "@/components/canvas-links";
 import { formatClock, formatTime, hmToSeconds } from "@/lib/time";
 import { getStatus, subjectColor, type Row } from "@/lib/timetable";
 import type { CycleDay } from "@/lib/types";
@@ -30,7 +31,11 @@ export function DayTimetable({ rows, seconds, extras }: { rows: Row[]; seconds: 
               <div className={cn("flex items-center gap-3 px-3.5 py-2.5 2xl:px-4 2xl:py-3", isNow ? "rounded-xl bg-highlight/30" : "border-b border-border/70")}>
                 <span className="h-5 w-1 shrink-0 rounded-full 2xl:h-6" style={{ backgroundColor: subjectColor(row.label) }} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4">
-                  <span className={cn("truncate text-base 2xl:text-lg", past && "text-muted-foreground")}>{row.label}</span>
+                  {row.lesson.period === "RC" ? (
+                    <span className={cn("truncate text-base 2xl:text-lg", past && "text-muted-foreground")}>{row.label}</span>
+                  ) : (
+                    <ClassLink title={row.label} className={cn("min-w-0 truncate text-base 2xl:text-lg", past && "text-muted-foreground")} />
+                  )}
                   {isNow ? <span className="text-sm font-semibold text-info">Now</span> : null}
                   {row.lesson.note ? <span className="text-xs font-medium text-warning">{row.lesson.note}</span> : null}
                 </div>
@@ -101,7 +106,9 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
     <section className="panel p-5" aria-label="Current lesson">
       <div className="flex items-center gap-2.5">
         <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: current?.kind === "class" ? subjectColor(current.label) : "var(--muted-foreground)" }} />
-        <p className="truncate text-xl font-semibold tracking-tight">{current ? current.label : "Up next"}</p>
+        <p className="min-w-0 truncate text-xl font-semibold tracking-tight">
+          {current?.lesson && current.lesson.period !== "RC" ? <ClassLink title={current.label} /> : current ? current.label : "Up next"}
+        </p>
       </div>
       {current?.lesson ? (
         <p className="mt-1 text-sm text-muted-foreground">
@@ -125,7 +132,7 @@ export function NowCard({ rows, seconds }: { rows: Row[]; seconds: number }) {
         {next ? (
           <>
             <span className="min-w-0 flex-1 truncate font-medium">
-              {next.label}
+              {next.lesson && next.lesson.period !== "RC" ? <ClassLink title={next.label} /> : next.label}
               {next.lesson?.room ? <span className="font-normal text-muted-foreground"> · {next.lesson.room}</span> : null}
             </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{formatTime(next.start)}</span>
@@ -164,7 +171,7 @@ export function CycleTimetable({ days, todayNumber }: { days: CycleDay[]; todayN
                       .map((lesson) => (
                         <li key={lesson.period} className="flex items-center gap-2 text-sm">
                           <span className="h-4 w-0.5 shrink-0 rounded-full" style={{ backgroundColor: subjectColor(lesson.title) }} />
-                          <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                          <ClassLink title={lesson.title} className="min-w-0 flex-1 truncate" />
                           <span className="shrink-0 tabular-nums text-muted-foreground">{lesson.room}</span>
                         </li>
                       ))}
